@@ -20,8 +20,8 @@
 
 | 項目 | 結果 |
 |---|---|
-| `bash scripts/setup.sh` | 成功。固定Python依存関係、`npm ci`、TypeScript検証、Vite本番ビルド、`pip check`。導入済み環境での再実行も成功 |
-| `.venv/bin/python -m pytest backend/tests -q` | **28件成功**。第三者Starlette/AnyIOの非推奨警告1件 |
+| `bash scripts/setup.sh` | 成功。固定Python依存関係、`npm ci`、TypeScript検証、Vite本番ビルド、`uv pip check`。導入済み環境での再実行も成功 |
+| `uv run --locked --no-sync pytest backend/tests -q` | **28件成功**。第三者Starlette/AnyIOの非推奨警告1件 |
 | 本番ビルドの起動 | `bash scripts/dev.sh` でFastAPIとReactを同一オリジン配信。`/api/health`はstatus ok |
 | 実データ初期状態 | 記事0、銘柄0、APIキー未設定。架空の指数・株価・分析値は表示しない |
 | ブラウザ検証 | 1440px / 390pxの13画面、コンソール例外なし、画面全体の横はみ出しなし |

@@ -5,8 +5,8 @@ const {chromium,expect}=requireFrontend('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'ni-e2e-')),base='http://127.0.0.1:8011';
-const env={...process.env,NI_DATA_DIR:dir};delete env.GROQ_API_KEY;delete env.ALPHAVANTAGE_API_KEY;delete env.NI_EMBEDDING_MODEL;
-const server=spawn(path.join(root,'.venv/bin/python'),['-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port','8011'],{cwd:root,env,stdio:['ignore','pipe','pipe']});
+const env={...process.env,NI_DATA_DIR:dir,UV_CACHE_DIR:process.env.UV_CACHE_DIR||path.join(root,".data/uv-cache")};delete env.GROQ_API_KEY;delete env.ALPHAVANTAGE_API_KEY;delete env.NI_EMBEDDING_MODEL;
+const server=spawn('uv',['run','--project',root,'--locked','--no-sync','python','-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port','8011'],{cwd:root,env,stdio:['ignore','pipe','pipe']});
 let serverLog='';server.stderr.on('data',d=>serverLog+=d);
 let browser;
 (async()=>{

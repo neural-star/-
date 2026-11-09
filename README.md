@@ -6,7 +6,7 @@
 
 ## 最初の起動
 
-前提: Python **3.12（検証: 3.12.14）**、Node.js **22.12以降（検証: 24.22.1）**、npm、インターネット接続。WindowsはWSL2またはmacOS/Linux相当のBash環境を使用してください。CUDA/GPUは不要です。
+前提: [uv](https://docs.astral.sh/uv/getting-started/installation/)、Python **3.12（uvが必要に応じて導入）**、Node.js **22.12以降（検証: 24.22.1）**、npm、インターネット接続。WindowsはWSL2またはmacOS/Linux相当のBash環境を使用してください。CUDA/GPUは不要です。
 
 ```bash
 cd /path/to/checkout
@@ -14,7 +14,7 @@ bash scripts/setup.sh
 bash scripts/dev.sh
 ```
 
-ブラウザで `http://127.0.0.1:8000` を開きます。ReactのビルドをFastAPIから同一オリジンで配信します。停止はCtrl+C。ポートを変える場合は `PORT=8080 bash scripts/dev.sh`。初回準備はPythonの仮想環境作成、固定依存関係導入、`npm ci`、TypeScript検証、Viteビルドを行います。同じセットアップコマンドを再実行できます。
+ブラウザで `http://127.0.0.1:8000` を開きます。ReactのビルドをFastAPIから同一オリジンで配信します。停止はCtrl+C。ポートを変える場合は `PORT=8080 bash scripts/dev.sh`。初回準備は `uv sync --locked` による仮想環境作成・固定依存関係導入、`npm ci`、TypeScript検証、Viteビルドを行います。同じセットアップコマンドを再実行できます。
 
 ソースを編集しながら動かす場合は、上記サーバーと別ターミナルで:
 
@@ -82,9 +82,9 @@ bash scripts/dev.sh
 ネット接続できるPCで公式配布元から導入:
 
 ```bash
-.venv/bin/python -m pip install -r backend/requirements-semantic.txt
+uv sync --locked --extra semantic
 # MODEL_REVISIONには、モデルページで確認したフルコミットSHAを指定します。
-MODEL_REVISION=<verified-model-commit-sha> .venv/bin/python - <<'PY'
+MODEL_REVISION=<verified-model-commit-sha> uv run --locked --no-sync python - <<'PY'
 import os
 from huggingface_hub import snapshot_download
 snapshot_download('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2',
@@ -155,7 +155,7 @@ TOPIX,2026-11-06,2800,100000,true,書式例の架空価格,2026-11-06T06:30:00Z
 ## テスト
 
 ```bash
-.venv/bin/python -m pytest backend/tests -q
+uv run --locked --no-sync pytest backend/tests -q
 cd frontend
 npm run build
 cd ..
@@ -171,3 +171,5 @@ Pythonテストは外部接続をモックし、APIキーなしで実行でき�
 DBは `.data/real.sqlite` と `.data/demo.sqlite`。サーバー停止後に `.data` 全体をコピーすればモデルを含めてバックアップできます。設定のJSON出力は移行用の全量復元機能ではありません。
 
 現在の初期版には、取得ボタンからの更新と手動学習が実装されています。常駐スケジューラー、自動再学習、多通貨換算、完全な企業行動処理、分足のイベントスタディ、SBI銘柄一覧の自動照合、学習済み金融センチメントモデル、国をまたぐ異なる休場日のベンチマーク照合、ウォークフォワードによる複数回評価は今後の拡張です。ニュース取得プロバイダーは `backend/app/providers.py` に集約して交換できます。
+
+Python依存関係はルートの `pyproject.toml` と `uv.lock` で管理します。追加・更新は `uv add` / `uv lock` を使用してください。通常の `uv sync --locked` は任意のsemantic依存を除去します。意味検索を使う環境では `uv sync --locked --extra semantic` を再実行してください。起動・テストは `--no-sync` で導入済みの任意依存を維持します。

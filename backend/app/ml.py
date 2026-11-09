@@ -57,7 +57,7 @@ def semantic_model():
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as e:
-            raise ValueError('requirements-semantic.txtの導入が必要です') from e
+            raise ValueError('uv sync --locked --extra semantic の実行が必要です') from e
         _SEMANTIC[str(p)] = SentenceTransformer(str(p), device='cpu', local_files_only=True, trust_remote_code=False)
     return _SEMANTIC[str(p)]
 

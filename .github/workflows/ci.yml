@@ -1,15 +1,91 @@
 name: Validate application
+
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  UV_SYSTEM_CERTS: 'true'
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  workflow-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install checksum-verified actionlint
+        run: |
+          tool_dir="$RUNNER_TEMP/actionlint-tools"
+          mkdir -p "$tool_dir"
+          cd "$tool_dir"
+          release="https://github.com/rhysd/actionlint/releases/download/v1.7.7"
+          curl --fail --silent --show-error --location --retry 3 "$release/actionlint_1.7.7_linux_amd64.tar.gz" --output actionlint_1.7.7_linux_amd64.tar.gz
+          curl --fail --silent --show-error --location --retry 3 "$release/actionlint_1.7.7_checksums.txt" --output checksums.txt
+          awk '$2 == "actionlint_1.7.7_linux_amd64.tar.gz"' checksums.txt | sha256sum --check
+          tar -xzf actionlint_1.7.7_linux_amd64.tar.gz actionlint
+      - name: Validate workflow syntax and expressions
+        run: '"$RUNNER_TEMP/actionlint-tools/actionlint" -color'
+
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.5'
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv pip check
+      - name: Python regression tests
+        run: uv run --locked --no-sync pytest -q --junitxml=artifacts/pytest.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: python-results
+          path: artifacts/pytest.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Type check and production build
+        run: npm run build
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          retention-days: 3
+          if-no-files-found: error
+
+  browser:
+    needs: [backend, frontend]
+    # Playwright 1.56.1 supports Ubuntu 24.04, not the 26.04 ubuntu-latest image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      UV_SYSTEM_CERTS: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -22,20 +98,44 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: uv sync --locked
-      - run: uv run --locked --no-sync pytest -q
       - run: npm ci --no-audit --no-fund
         working-directory: frontend
-      - run: npm run build
-        working-directory: frontend
-      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - name: Install version-matched Chromium and OS libraries
+        run: npx --no-install playwright install --with-deps chromium
         working-directory: frontend
       - name: Browser scenarios at desktop and mobile widths
         run: |
-          export CHROMIUM_PATH="$(node -e 'console.log(require("./frontend/node_modules/playwright").chromium.executablePath())')"
+          CHROMIUM_PATH="$(node -e 'console.log(require("./frontend/node_modules/playwright").chromium.executablePath())')"
+          export CHROMIUM_PATH
           node scripts/browser-test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: browser-results
           path: artifacts/
+          retention-days: 14
           if-no-files-found: ignore
+
+  # Preserve a single required-check name when the checks above run separately.
+  test:
+    if: always()
+    needs: [workflow-lint, backend, frontend, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all validation jobs to pass
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ['JOB_RESULTS'])
+          failed = [name for name, job in jobs.items() if job['result'] != 'success']
+          if failed:
+              raise SystemExit('Validation did not pass: ' + ', '.join(failed))
+          print('All validation jobs passed.')
+          PY

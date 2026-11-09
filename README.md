@@ -216,4 +216,6 @@ uv run --locked --no-sync python scripts/manage.py restore --workspace real --ba
 
 ## 継続的な検証
 
+CIのジョブ構成、対応OS、ログの確認方法、依存更新は [GitHub Actionsの説明](docs/CI.md) を参照してください。
+
 GitHub Actionsでuvによる固定依存導入、Pythonテスト、フロントの型検査・ビルド、隔離DBでのChromiumテストを実行します。外部RSS・キー付き実APIの検証は通常CIでは呼び出さず、専用CLIで分けます。CIの定義追加と、GitHub上でそのCIが実際に成功したことは別に確認してください。

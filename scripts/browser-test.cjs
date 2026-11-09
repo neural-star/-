@@ -6,11 +6,35 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'ni-e2e-')),base='http://127.0.0.1:8011';
 const env={...process.env,NI_DATA_DIR:dir,UV_CACHE_DIR:process.env.UV_CACHE_DIR||path.join(root,".data/uv-cache")};delete env.GROQ_API_KEY;delete env.ALPHAVANTAGE_API_KEY;delete env.NI_EMBEDDING_MODEL;
-const server=spawn('uv',['run','--project',root,'--locked','--no-sync','python','-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port','8011'],{cwd:root,env,stdio:['ignore','pipe','pipe']});
-let serverLog='';server.stderr.on('data',d=>serverLog+=d);
+const artifactDir=path.join(root,'artifacts');
+fs.mkdirSync(artifactDir,{recursive:true});
+for(const name of ['browser-results.json','failure.png','failure.html','browser-server.log']) fs.rmSync(path.join(artifactDir,name),{force:true});
+const server=spawn('uv',['run','--project',root,'--locked','--no-sync','python','-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port','8011'],{cwd:root,env,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});
+let serverLog='',spawnError;
+const collect=d=>{serverLog=(serverLog+d.toString()).slice(-100000)};
+server.stdout.on('data',collect);server.stderr.on('data',collect);
+server.on('error',error=>{spawnError=error});
+const serverStopped=new Promise(resolve=>server.once('close',resolve));
+async function stopServer(){
+ const signal=kind=>{try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,kind);else server.kill(kind)}catch(e){if(e.code!=='ESRCH')throw e}};
+ signal('SIGTERM');
+ let timer;
+ const stopped=await Promise.race([serverStopped.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),5000)})]);
+ clearTimeout(timer);
+ if(!stopped){signal('SIGKILL');await serverStopped}
+ fs.writeFileSync(path.join(artifactDir,'browser-server.log'),serverLog);
+}
 let browser;
 (async()=>{
- for(let i=0;i<100;i++){try{if((await fetch(base+'/api/health')).ok)break}catch{}if(i===99)throw new Error(serverLog);await new Promise(r=>setTimeout(r,100))}
+ const deadline=Date.now()+30000;
+ let ready=false;
+ while(Date.now()<deadline){
+  if(spawnError)throw new Error('Could not launch the API server: '+spawnError.message);
+  if(server.exitCode!==null||server.signalCode!==null)throw new Error('API server exited during startup: '+serverLog);
+  try{const response=await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)});if(response.ok){ready=true;break}}catch{}
+  await new Promise(r=>setTimeout(r,100));
+ }
+ if(!ready)throw new Error('API server was not ready within 30 seconds: '+serverLog);
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  const context=await browser.newContext({viewport:{width:1440,height:1000}});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const wait=async()=>{await page.waitForLoadState('networkidle');await page.locator('.content[aria-busy="false"]').waitFor()};
@@ -88,4 +112,4 @@ let browser;
  assert.deepEqual(errors,[]);
  fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:13,scenarios:['manual news','missing API key','watch persistence','isolated demo','CPU training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics'],consoleErrors:errors},null,2));
  console.log('PASS: 13 screens at 1440px/390px; input, watch, local training, adoption, prediction, pending results, history, learning, timeline, failure states.');
-})().catch(async e=>{console.error(e);if(browser){const p=browser.contexts()[0]?.pages()[0];if(p){console.error('URL',p.url());await p.screenshot({path:path.join(root,'artifacts/failure.png')});fs.writeFileSync(path.join(root,'artifacts/failure.html'),await p.content())}}process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.kill('SIGTERM')});
+})().catch(async e=>{console.error(e);if(browser){const p=browser.contexts()[0]?.pages()[0];if(p){console.error('URL',p.url());await p.screenshot({path:path.join(root,'artifacts/failure.png')});fs.writeFileSync(path.join(root,'artifacts/failure.html'),await p.content())}}process.exitCode=1}).finally(async()=>{try{if(browser)await browser.close()}finally{await stopServer()}});

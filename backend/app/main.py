@@ -1,11 +1,11 @@
 import hashlib
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 import numpy as np
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -13,8 +13,11 @@ from .db import connect, all_records, get, put, uid, now, dumps, settings, notif
 from .schemas import NewsIn, StockIn, PriceIn, AnalyzeIn, SettingsIn, URLIn
 from .market import actuals, ts, calendar, HORIZONS
 from . import ml, providers
+from .operations import router as operations_router, scheduler_lifespan
 
-app = FastAPI(title='NEWS INTELLIGENCE', version='1.0.0')
+app = FastAPI(title='NEWS INTELLIGENCE', version='1.1.0', lifespan=scheduler_lifespan)
+app.include_router(operations_router)
+LATEST_NEWS = "rowid IN (SELECT max(rowid) FROM records WHERE kind='news' GROUP BY COALESCE(json_extract(data,'$.article_id'),id))"
 
 
 @app.middleware('http')
@@ -57,23 +60,37 @@ def required(db, kind, id):
 
 def confirmed(db, symbol):
     stock = required(db, 'stocks', symbol)
-    if stock['status'] != 'confirmed':
+    if stock_status(stock) != 'confirmed':
         raise ValueError('SBI証券の取扱確認が必要です')
     return stock
 
 
+def stock_status(stock):
+    expiry = stock.get('verification_expires_at')
+    return 'expired' if stock['status']=='confirmed' and expiry and ts(expiry)<=ts(now()) else stock['status']
+
+
 def add_news(db, n):
     data = n.model_dump(mode='json') if isinstance(n, NewsIn) else NewsIn.model_validate(n).model_dump(mode='json')
-    # Identical imported articles are idempotent; editing the body creates a new record.
-    fingerprint = hashlib.sha256(dumps([data['url'],data['title'],data['published_at'],data['body']]).encode()).hexdigest()
+    data['published_at']=ts(data['published_at']).isoformat()
+    article_key = data['url'].split('#')[0] if data['url'] else dumps([data['source'],data['title'],data['published_at']])
+    article_id = hashlib.sha256(article_key.encode()).hexdigest()
+    # Include provenance in the version: later historical attestations never rewrite history.
+    fingerprint = hashlib.sha256(dumps(data).encode()).hexdigest()
     existing = get(db,'news',fingerprint)
     if existing:
         return existing
     data['published_at']=ts(data['published_at']).isoformat()
     if data['occurred_at']:
         data['occurred_at']=ts(data['occurred_at']).isoformat()
-    data.update(id=fingerprint, created_at=now())
+    observed=now()
+    feature=ts(data['historical_available_at']).isoformat() if data.get('historical_available_at') else observed
+    if ts(feature)>ts(observed):
+        raise ValueError('未来の入手時刻は指定できません')
+    data.update(id=fingerprint, article_id=article_id, created_at=observed, observed_at=observed,
+                feature_at=feature, provenance_status='user_attested' if data.get('historical_available_at') else 'observed')
     put(db,'news',fingerprint,data)
+    db.execute('INSERT INTO news_versions VALUES(?,?,?,?)', (fingerprint,article_id,observed,dumps(data)))
     watched = all_records(db,'watch')
     if any(w['kind']=='stock' and w['target'] in data['symbols'] for w in watched):
         notify(db,'ウォッチ銘柄の新着ニュース: '+data['title'],'news/'+fingerprint)
@@ -96,10 +113,25 @@ def state(x_workspace: str = Header('real')):
         if mode=='demo':
             from .demo import seed
             seed(db)
-        news=sorted(all_records(db,'news'),key=lambda n:ts(n['published_at']),reverse=True)
-        stocks=all_records(db,'stocks')
+        news=[json.loads(r[0]) for r in db.execute("SELECT data FROM records WHERE kind='news' AND "+LATEST_NEWS+" ORDER BY json_extract(data,'$.published_at') DESC LIMIT 100")]
+        news_count=db.execute("SELECT count(*) FROM records WHERE kind='news' AND "+LATEST_NEWS).fetchone()[0]
+        stocks=[{**s,'status':stock_status(s)} for s in all_records(db,'stocks')]
         models=all_records(db,'models')
-        return {'mode':mode,'news':news,'stocks':stocks,'watch':all_records(db,'watch'),
+        category_counts={r[0]:r[1] for r in db.execute("SELECT json_extract(data,'$.category'),count(*) FROM records WHERE kind='news' AND "+LATEST_NEWS+" GROUP BY 1")}
+        learning_counts={r[0]:r[1] for r in db.execute("SELECT json_extract(n.data,'$.category'),count(*) FROM records l JOIN records n ON n.kind='news' AND n.id=json_extract(l.data,'$.news_id') WHERE l.kind='learning' GROUP BY 1")}
+        watched_news=[json.loads(r[0]) for r in db.execute("SELECT n.data FROM records n JOIN records w ON w.kind='watch' AND json_extract(w.data,'$.kind')='news' AND json_extract(w.data,'$.target')=n.id WHERE n.kind='news' ORDER BY json_extract(n.data,'$.published_at') DESC")]
+        today=ts(now()).tz_convert('Asia/Tokyo').date()
+        start=today.isoformat()+'T00:00:00+09:00'
+        end=(today+timedelta(days=1)).isoformat()+'T00:00:00+09:00'
+        today_where="kind='news' AND "+LATEST_NEWS+" AND julianday(json_extract(data,'$.published_at'))>=julianday(?) AND julianday(json_extract(data,'$.published_at'))<julianday(?)"
+        today_items=[json.loads(r[0]) for r in db.execute('SELECT data FROM records WHERE '+today_where+" ORDER BY json_extract(data,'$.published_at') DESC LIMIT 100",(start,end))]
+        summary={'date_jst':today.isoformat(),'items':today_items,
+                 'total':db.execute('SELECT count(*) FROM records WHERE '+today_where,(start,end)).fetchone()[0],
+                 'category_counts':{r[0]:r[1] for r in db.execute("SELECT json_extract(data,'$.category'),count(*) FROM records WHERE "+today_where+' GROUP BY 1',(start,end))},
+                 'country_counts':{r[0]:r[1] for r in db.execute("SELECT json_extract(data,'$.country'),count(*) FROM records WHERE "+today_where+' GROUP BY 1',(start,end))}}
+        return {'mode':mode,'news':news,'news_count':news_count,'stocks':stocks,'watch':all_records(db,'watch'),
+                'watched_news':watched_news,'news_counts_by_category':category_counts,'learning_counts_by_category':learning_counts,'summary':summary,
+                'source_status':all_records(db,'source_status'),
                 'notifications':all_records(db,'notifications')[-50:][::-1], 'settings':settings(db),
                 'models':[model_public(m) for m in models], 'active':{s['symbol']:get(db,'active',s['symbol']) for s in stocks},
                 'learning':all_records(db,'learning'), 'training_runs':all_records(db,'runs'),
@@ -142,20 +174,68 @@ def sync(provider: str, x_workspace: str = Header('real')):
     try:
         items=providers.rss(provider)
         with connect('real') as db:
+            before=db.execute("SELECT count(*) FROM records WHERE kind='news'").fetchone()[0]
             for n in items:
                 n['category']=ml.classify(n)
                 n['symbols']=ml.related(n,all_records(db,'stocks'))
                 add_news(db,n)
-        return {'count':len(items)}
+            latest=max((ts(n['published_at']) for n in items),default=None)
+            age=max(0,(ts(now())-latest).total_seconds()/3600) if latest is not None else None
+            status={'provider':provider,'checked_at':now(),'count':len(items),'new_count':db.execute("SELECT count(*) FROM records WHERE kind='news'").fetchone()[0]-before,
+                    'latest_published_at':latest.isoformat() if latest is not None else None,
+                    'age_hours':round(age,1) if age is not None else None,
+                    'freshness':'empty' if age is None else 'stale' if age>72 else 'recent'}
+            put(db,'source_status',provider,status)
+        return status
     except Exception:
         raise HTTPException(502,'ニュース取得に失敗しました。ネットワーク許可・配信元の提供状況を確認してください。')
+
+
+@app.get('/api/news/search')
+def search_news(q: str='', category: str='', country: str='', symbol: str='', sector: str='',
+                sort: str='new', analysis: str='', occurred_from: str='', occurred_until: str='',
+                from_: str=Query('', alias='from'), until: str='',
+                limit: int=Query(25, ge=1, le=100), offset: int=Query(0, ge=0),
+                x_workspace: str=Header('real')):
+    clauses=["r.kind='news'", "r.rowid IN (SELECT max(rowid) FROM records WHERE kind='news' GROUP BY COALESCE(json_extract(data,'$.article_id'),id))"]
+    params=[]
+    for field,value in [('category',category),('country',country),('sector',sector)]:
+        if value:
+            clauses.append(f"json_extract(r.data,'$.{field}')=?");params.append(value)
+    if q:
+        clauses.append("instr(lower(json_extract(r.data,'$.title') || ' ' || json_extract(r.data,'$.body') || ' ' || json_extract(r.data,'$.symbols')),lower(?))>0");params.append(q)
+    if symbol:
+        clauses.append("EXISTS(SELECT 1 FROM json_each(r.data,'$.symbols') WHERE value=?)");params.append(symbol)
+    for field,start,end in [('published_at',from_,until),('occurred_at',occurred_from,occurred_until)]:
+        if start:
+            day=date.fromisoformat(start)
+            clauses.append(f"julianday(json_extract(r.data,'$.{field}'))>=julianday(?)");params.append(day.isoformat()+'T00:00:00+09:00')
+        if end:
+            day=date.fromisoformat(end)+timedelta(days=1)
+            clauses.append(f"julianday(json_extract(r.data,'$.{field}'))<julianday(?)");params.append(day.isoformat()+'T00:00:00+09:00')
+    if analysis=='groq':
+        clauses.append("EXISTS(SELECT 1 FROM records a WHERE a.kind='groq' AND a.id=r.id)")
+    elif analysis=='local':
+        clauses.append("EXISTS(SELECT 1 FROM records a WHERE a.kind='local_analysis' AND a.id LIKE r.id || ':%')")
+    elif analysis=='none':
+        clauses.append("NOT EXISTS(SELECT 1 FROM records a WHERE a.kind IN ('groq','local_analysis') AND (a.id=r.id OR a.id LIKE r.id || ':%'))")
+    order={'new':"json_extract(r.data,'$.published_at') DESC",'old':"json_extract(r.data,'$.published_at') ASC",'related':"json_array_length(r.data,'$.symbols') DESC"}.get(sort)
+    if order is None:
+        raise ValueError('未対応の並び順です')
+    where=' AND '.join(clauses)
+    with connect(workspace(x_workspace)) as db:
+        total=db.execute('SELECT count(*) FROM records r WHERE '+where,params).fetchone()[0]
+        items=[json.loads(r[0]) for r in db.execute('SELECT r.data FROM records r WHERE '+where+' ORDER BY '+order+',r.id LIMIT ? OFFSET ?',params+[limit,offset])]
+        return {'items':items,'total':total,'limit':limit,'offset':offset}
 
 
 @app.get('/api/news/{id}')
 def news_detail(id: str, x_workspace: str = Header('real')):
     with connect(workspace(x_workspace)) as db:
         n=required(db,'news',id)
-        return {**n,'groq':get(db,'groq',id),'groq_error':get(db,'groq_error',id),'related':ml.related(n,all_records(db,'stocks'))}
+        revisions=[json.loads(r[0]) for r in db.execute('SELECT data FROM news_versions WHERE article_id=? ORDER BY observed_at,id',(n.get('article_id',id),))]
+        return {**n,'revisions':revisions,'groq':get(db,'groq',id),'groq_error':get(db,'groq_error',id),
+                'related':ml.related(n,[{**s,'status':stock_status(s)} for s in all_records(db,'stocks')])}
 
 
 @app.post('/api/news/{id}/groq')
@@ -167,7 +247,7 @@ def groq_analysis(id: str, x_workspace: str = Header('real')):
         cache=get(db,'groq',id)
         if cache:
             return cache
-        stocks=[s for s in all_records(db,'stocks') if s['status']=='confirmed']
+        stocks=[s for s in all_records(db,'stocks') if stock_status(s)=='confirmed']
         try:
             result=providers.groq(n,stocks)
             put(db,'groq',id,result); put(db,'groq_error',id,None)
@@ -185,7 +265,12 @@ def import_stocks(items: list[StockIn], x_workspace: str = Header('real')):
         raise ValueError('銘柄は1〜10000件です')
     with connect(workspace(x_workspace)) as db:
         for s in items:
-            put(db,'stocks',s.symbol,s.model_dump(mode='json'))
+            data=s.model_dump(mode='json')
+            prior=get(db,'stocks',s.symbol)
+            if prior and (prior['market']!=s.market or prior['currency']!=s.currency):
+                raise ValueError('同じティッカーで市場・通貨が異なります。市場を含む別の銘柄識別子を指定してください')
+            put(db,'stocks',s.symbol,data)
+            put(db,'stock_audit',uid(),{'symbol':s.symbol,'before':prior,'after':data,'at':now()})
         return {'count':len(items)}
 
 
@@ -193,8 +278,10 @@ def import_stocks(items: list[StockIn], x_workspace: str = Header('real')):
 def stock_detail(symbol: str, x_workspace: str = Header('real')):
     with connect(workspace(x_workspace)) as db:
         s=required(db,'stocks',symbol)
+        s={**s,'status':stock_status(s)}
         prices=[dict(r) for r in db.execute('SELECT * FROM prices WHERE symbol=? AND available_at<=? ORDER BY session DESC LIMIT 120',(symbol,now()))][::-1]
-        return {**s,'prices':prices,'news':[n for n in all_records(db,'news') if symbol in n['symbols']]}
+        related_news=[json.loads(r[0]) for r in db.execute("SELECT data FROM records WHERE kind='news' AND "+LATEST_NEWS+" AND EXISTS(SELECT 1 FROM json_each(records.data,'$.symbols') WHERE value=?) ORDER BY json_extract(data,'$.published_at') DESC LIMIT 100",(symbol,))]
+        return {**s,'prices':prices,'news':related_news}
 
 
 def add_prices(db, items):
@@ -215,9 +302,22 @@ def add_prices(db, items):
         day=p.session.isoformat()
         if not cal.is_session(day) or ts(p.available_at)<cal.session_close(day):
             raise ValueError('休場日または終値確定前の価格利用可能時刻です')
+        observed=now()
+        values=(p.symbol,day,p.close,p.volume,int(p.adjusted),p.source,ts(p.available_at).isoformat())
+        previous=db.execute('SELECT * FROM price_versions WHERE symbol=? AND session=? AND adjusted=? ORDER BY id DESC LIMIT 1',(p.symbol,day,int(p.adjusted))).fetchone()
+        if previous is None or tuple(previous[k] for k in ('symbol','session','close','volume','adjusted','source','available_at'))!=values or previous['historical_source']!=p.historical_source:
+            knowledge=ts(p.available_at).isoformat() if p.historical_source else observed
+            db.execute('''INSERT INTO price_versions(symbol,session,close,volume,adjusted,source,available_at,observed_at,knowledge_at,historical_source)
+                          VALUES(?,?,?,?,?,?,?,?,?,?)''',(*values,observed,knowledge,p.historical_source))
         db.execute('''INSERT INTO prices VALUES(?,?,?,?,?,?,?) ON CONFLICT(symbol,session) DO UPDATE SET
                    close=excluded.close,volume=excluded.volume,adjusted=excluded.adjusted,source=excluded.source,available_at=excluded.available_at''',
                    (p.symbol,day,p.close,p.volume,int(p.adjusted),p.source,ts(p.available_at).isoformat()))
+
+
+@app.get('/api/prices/history/{symbol}')
+def price_history(symbol: str, session: str, x_workspace: str=Header('real')):
+    with connect(workspace(x_workspace)) as db:
+        return {'items':[dict(r) for r in db.execute('SELECT * FROM price_versions WHERE symbol=? AND session=? ORDER BY id',(symbol,session))]}
 
 
 @app.post('/api/prices/import')
@@ -234,9 +334,9 @@ def fetch_prices(symbol: str, x_workspace: str = Header('real')):
     if workspace(x_workspace)=='demo':
         raise ValueError('デモに実データは取り込みません')
     with connect('real') as db:
-        confirmed(db,symbol)
+        stock=confirmed(db,symbol)
         try:
-            prices=[PriceIn.model_validate(p) for p in providers.alpha_prices(symbol)]
+            prices=[PriceIn.model_validate({**p,'symbol':symbol}) for p in providers.alpha_prices(stock.get('price_provider_symbol') or symbol)]
             add_prices(db,prices)
             return {'count':len(prices),'note':'未調整価格のため学習・異常リターン計算には使用しません'}
         except ValueError:
@@ -255,7 +355,9 @@ def analyze(item: AnalyzeIn, x_workspace: str = Header('real')):
             if len(candidates)!=1:
                 raise ValueError('関連銘柄を一意に推定できません。取扱確認済みの銘柄を選択してください。候補: '+', '.join(candidates))
             symbol=candidates[0]
-        return {**ml.analyze(db,n,confirmed(db,symbol),now()),'symbol':symbol}
+        result={**ml.analyze(db,n,confirmed(db,symbol),now()),'symbol':symbol}
+        put(db,'local_analysis',item.news_id+':'+symbol,{'at':now(),'symbol':symbol,'model_version':result['model_version']})
+        return result
 
 
 @app.get('/api/history/{news_id}/{symbol}')
@@ -274,7 +376,8 @@ def save_prediction(item: AnalyzeIn, x_workspace: str = Header('real')):
         created=now(); result=ml.analyze(db,n,s,created)
         if not any(f['value'] is not None for f in result['forecasts']):
             raise ValueError('保存できる予測がありません。データ不足・期間経過・未採用モデルを確認してください。')
-        id=uid(); prediction={'id':id,'news':n,'stock':s,'created_at':created,**result}
+        basis=actuals(db,s,n,created).get('basis')
+        id=uid(); prediction={'id':id,'news':n,'stock':s,'created_at':created,'basis':basis,**result}
         db.execute('INSERT INTO predictions VALUES(?,?)',(id,dumps(prediction)))
         return prediction
 
@@ -282,11 +385,15 @@ def save_prediction(item: AnalyzeIn, x_workspace: str = Header('real')):
 def comparison(db):
     result=[]
     for row in db.execute('SELECT data FROM predictions ORDER BY rowid DESC'):
-        p=json.loads(row[0]); event=actuals(db,p['stock'],p['news'],now())
+        p=json.loads(row[0])
+        basis=p.get('basis') or get(db,'prediction_basis',p['id'])
+        event=actuals(db,p['stock'],p['news'],now(),basis=basis)
+        if basis is None and event.get('basis'):
+            put(db,'prediction_basis',p['id'],event['basis'])
         frozen=get(db,'outcomes',p['id'],{})
         for f,outcome in zip(p['forecasts'],event['outcomes']):
             key=str(f['horizon'])
-            if f['value'] is not None and outcome['status']=='確定' and key not in frozen:
+            if outcome['status']=='確定' and key not in frozen:
                 frozen[key]=outcome
                 put(db,'outcomes',p['id'],frozen)
                 watched=all_records(db,'watch')
@@ -316,13 +423,25 @@ def predictions(x_workspace: str = Header('real')):
 
 class LearnIn(AnalyzeIn):
     quality: float = Field(ge=0.8,le=1)
+    prediction_id: str | None = None
 
 
 @app.post('/api/learning')
 def approve_learning(item: LearnIn, x_workspace: str = Header('real')):
     with connect(workspace(x_workspace)) as db:
         n=required(db,'news',item.news_id); s=confirmed(db,item.symbol)
-        event=actuals(db,s,n,now())
+        if item.prediction_id:
+            prediction=next((p for p in comparison(db) if p['id']==item.prediction_id),None)
+            if prediction is None or prediction['news']['id']!=item.news_id or prediction['stock']['symbol']!=item.symbol:
+                raise ValueError('予測記録とニュース・銘柄の対応が一致しません')
+            if ml.stock_signature(prediction['stock'])!=ml.stock_signature(s):
+                raise ValueError('予測時点から市場・通貨・ベンチマークが変更されています')
+            event={'schedule':prediction['schedule'],'basis':prediction.get('basis') or get(db,'prediction_basis',prediction['id']),
+                   'outcomes':[{**o,'status':'確定' if o['abnormal_return'] is not None else o['status']} for o in prediction['comparison']]}
+        else:
+            event=actuals(db,s,n,now())
+        if ml.feature_time(n) is None or ml.feature_time(n)>=ts(event['schedule']['target_closes']['1']):
+            raise ValueError('ニュース本文の入手時刻が反応初日の終値以降です。履歴データの入手時刻と証拠を確認してください')
         if not all(o['status']=='確定' for o in event['outcomes']):
             raise ValueError('全期間の調整済み価格とベンチマークが確定するまで学習候補に登録できません')
         id=item.news_id+':'+item.symbol
@@ -373,7 +492,8 @@ def rollback(id: str, x_workspace: str = Header('real')):
 def timeline(symbol: str, category: str='', direction: str='all', x_workspace: str = Header('real')):
     with connect(workspace(x_workspace)) as db:
         s=confirmed(db,symbol); data=[]
-        for n in all_records(db,'news'):
+        for row in db.execute("SELECT data FROM records WHERE kind='news' AND "+LATEST_NEWS):
+            n=json.loads(row[0])
             if symbol not in n['symbols'] or (category and ml.classify(n)!=category):
                 continue
             g=actuals(db,s,n,now())

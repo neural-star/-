@@ -93,7 +93,7 @@ def test_missing_data_no_fabrication(client):
 
 def test_price_validation_and_atomicity(client):
     stock(client)
-    valid={'symbol':'TEST','session':'2026-01-05','close':100,'adjusted':True,'source':'テスト','available_at':'2026-01-05T21:00:00Z'}
+    valid={'symbol':'TEST','session':'2026-01-05','close':100,'adjusted':True,'source':'テスト','historical_source':'合成テストの利用可能時刻','available_at':'2026-01-05T21:00:00Z'}
     early={**valid,'symbol':'BENCH','available_at':'2026-01-05T20:00:00Z'}
     assert client.post('/api/prices/import',json=[valid,early]).status_code==400
     assert client.get('/api/state').json()['price_count']==0
@@ -108,7 +108,7 @@ def test_abnormal_return_and_availability(client):
     items=[]
     for symbol,base,end in [('TEST',100,110),('BENCH',200,204)]:
         for day,p in [('2026-01-02',base),('2026-01-05',end)]:
-            items.append({'symbol':symbol,'session':day,'close':p,'volume':1000,'adjusted':True,'source':'テスト','available_at':day+'T21:00:00Z'})
+            items.append({'symbol':symbol,'session':day,'close':p,'volume':1000,'adjusted':True,'source':'テスト','historical_source':'合成テストの利用可能時刻','available_at':day+'T21:00:00Z'})
     assert client.post('/api/prices/import',json=items).status_code==200
     with connect() as db:
         before=actuals(db,STOCK,n,'2026-01-05T20:59:00Z')['outcomes'][0]
@@ -121,7 +121,7 @@ def test_abnormal_return_and_availability(client):
     items[0]['adjusted']=False
     client.post('/api/prices/import',json=[items[0]])
     with connect() as db:
-        assert actuals(db,STOCK,n,now())['outcomes'][0]['abnormal_return'] is None
+        assert actuals(db,STOCK,n,now())['outcomes'][0]['abnormal_return']==pytest.approx(8)  # raw refresh is a separate series
 
 
 def test_network_failure_groq_missing_and_cache(client,monkeypatch):
@@ -154,7 +154,7 @@ def test_mock_rss_ingestion_and_notifications(client,monkeypatch):
 
 def test_groq_schema_and_allowlist(monkeypatch):
     monkeypatch.setenv('GROQ_API_KEY','test-placeholder')
-    body={'summary':'概要','facts':['事実'],'importance':'重要','economy':'推測','related_stocks':[{'symbol':'UNKNOWN'},{'symbol':'TEST'}],'counter_factors':['逆風'],'uncertainties':['不確実']}
+    body={'summary':'概要','facts':['事実'],'importance':'重要','economy':'推測','related_stocks':[{'symbol':'UNKNOWN','reason':'仮説','direction':'不明','horizon':'5営業日'},{'symbol':'TEST','reason':'仮説','direction':'上昇','horizon':'5営業日'}],'counter_factors':['逆風'],'uncertainties':['不確実']}
     transport=httpx.MockTransport(lambda req:httpx.Response(200,json={'choices':[{'message':{'content':json.dumps(body)}}]}))
     monkeypatch.setattr(providers,'client',lambda:httpx.Client(transport=transport))
     result=providers.groq(NEWS,[STOCK])
@@ -187,7 +187,7 @@ def trained(client,monkeypatch):
 
 def test_training_temporal_purge_and_offline(client,trained):
     s,m,h=trained
-    allnews={n['id']:n for n in s['news']}
+    allnews={n['id']:n for n in client.get('/api/export',headers=h).json()['news']}
     assert not (set(m['training_ids'])&set(m['test_ids']))
     assert not (set(m['calibration_ids'])&set(m['test_ids']))
     with connect('demo') as db:
@@ -232,7 +232,7 @@ def test_prediction_lifecycle_snapshot_models_and_learning(client,trained,monkey
         base={sym:db.execute('SELECT close FROM prices WHERE symbol=? AND session=?',(sym,p['schedule']['baseline'])).fetchone()[0] for sym in ['DEMO','DEMO_INDEX']}
     for i,session in enumerate(cal.sessions_in_range(p['schedule']['reaction_session'],end.date().isoformat())):
         for sym in base:
-            prices.append({'symbol':sym,'session':session.date().isoformat(),'close':base[sym]*(1+(i+1)*(.002 if sym=='DEMO' else .001)),'adjusted':True,'source':'合成テスト','available_at':cal.session_close(session).isoformat()})
+            prices.append({'symbol':sym,'session':session.date().isoformat(),'close':base[sym]*(1+(i+1)*(.002 if sym=='DEMO' else .001)),'adjusted':True,'source':'合成テスト','historical_source':'合成テストの利用可能時刻','available_at':cal.session_close(session).isoformat()})
     assert client.post('/api/prices/import',json=prices,headers=h).status_code==200
     result=client.get('/api/predictions',headers=h).json()
     assert result['metrics']['count']==6
@@ -243,6 +243,11 @@ def test_prediction_lifecycle_snapshot_models_and_learning(client,trained,monkey
     prices[-1]['close']*=2
     client.post('/api/prices/import',json=[prices[-1]],headers=h)
     assert client.get('/api/predictions',headers=h).json()['items'][0]['comparison']==first_outcomes
+    assert client.post('/api/learning',json={'news_id':latest['id'],'symbol':'DEMO','quality':1,'prediction_id':p['id']},headers=h).status_code==200
+    with connect('demo') as db:
+        approved=get(db,'learning',latest['id']+':DEMO')
+        assert approved['prediction_id']==p['id']
+        assert [o['abnormal_return'] for o in approved['outcome_snapshot']['outcomes']]==[o['abnormal_return'] for o in first_outcomes]
     assert client.post('/api/models/'+m['id']+'/rollback',json={},headers=h).status_code==200
     assert client.get('/api/state',headers=h).json()['active']['DEMO']==m['id']
 
@@ -277,11 +282,11 @@ def test_news_polarity_is_not_realized_return(client):
 
 
 def test_approved_labels_frozen_and_stock_mapping_guard(client):
-    stock(client);n=news(client)
+    stock(client);n=news(client,historical_available_at=NEWS['published_at'],provenance_source='合成テストの履歴証拠')
     cal=calendar('XNYS',2026);sched=schedule(STOCK,n['published_at']);items=[]
     for i,day in enumerate([sched['baseline']]+list(sched['targets'].values())):
         for sym in ['TEST','BENCH']:
-            items.append({'symbol':sym,'session':day,'close':100+i*(2 if sym=='TEST' else 1),'adjusted':True,'source':'合成テスト','available_at':cal.session_close(day).isoformat()})
+            items.append({'symbol':sym,'session':day,'close':100+i*(2 if sym=='TEST' else 1),'adjusted':True,'source':'合成テスト','historical_source':'合成テストの利用可能時刻','available_at':cal.session_close(day).isoformat()})
     assert client.post('/api/prices/import',json=items).status_code==200
     assert client.post('/api/learning',json={'news_id':n['id'],'symbol':'TEST','quality':1}).status_code==200
     with connect() as db:

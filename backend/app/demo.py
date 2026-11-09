@@ -1,12 +1,17 @@
 """Explicitly selected, physically separate synthetic workspace. Never used by real mode."""
 import math
 from datetime import timedelta
-from .db import put, uid, now, get
+from .db import put, uid, now, get, all_records
 from .market import calendar, ts
 
 
 def seed(db):
     if get(db, 'meta', 'seeded'):
+        # Upgrade only the explicitly synthetic built-in fixtures, never manual demo imports.
+        for article in all_records(db, 'news'):
+            if article.get('source') == '合成デモ' and article.get('provenance_status') != 'synthetic':
+                article.update(feature_at=article['published_at'], observed_at=article.get('created_at', now()), provenance_status='synthetic')
+                put(db, 'news', article['id'], article)
         return
     cutoff=ts(now()); cal=calendar('XNYS', cutoff.year)
     sessions=cal.sessions_in_range((cutoff-timedelta(days=1000)).date().isoformat(), (cutoff-timedelta(days=2)).date().isoformat())[-650:]
@@ -25,11 +30,11 @@ def seed(db):
             n={'id':id,'title':f'【架空】デモ半導体の利益'+('拡大' if sign>0 else '減少'),
                'body':'半導体 AI デモ実験。これは実在しないニュース・価格です。'+('成長 受注増加 好調' if sign>0 else '減速 受注低下 不調'),
                'source':'合成デモ','url':'','country':'米国','sector':'半導体','category':'半導体・AI',
-               'published_at':date.isoformat(),'occurred_at':None,'symbols':['DEMO'],'created_at':now()}
+               'published_at':date.isoformat(),'feature_at':date.isoformat(),'observed_at':now(),'provenance_status':'synthetic','occurred_at':None,'symbols':['DEMO'],'created_at':now()}
             put(db,'news',id,n)
             put(db,'learning',id+':DEMO',{'id':id+':DEMO','news_id':id,'symbol':'DEMO','quality':1.0,'approved_at':now()})
     id=uid()
     put(db,'news',id,{'id':id,'title':'【架空】デモ半導体、AI向け受注が拡大','body':'半導体 AI 成長 受注増加 好調。操作検証用の架空ニュース。',
                       'source':'合成デモ','url':'','country':'米国','sector':'半導体','category':'半導体・AI',
-                      'published_at':now(),'occurred_at':None,'symbols':['DEMO'],'created_at':now()})
+                      'published_at':now(),'feature_at':now(),'observed_at':now(),'provenance_status':'synthetic','occurred_at':None,'symbols':['DEMO'],'created_at':now()})
     put(db,'meta','seeded',True)

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 import exchange_calendars as xc
 import pandas as pd
+from .db import get
 
 HORIZONS = [1, 2, 3, 5, 10, 20]
 
@@ -38,16 +39,34 @@ def schedule(stock, published_at):
     }
 
 
-def actuals(db, stock, news, asof):
+def actuals(db, stock, news, asof, basis=None):
     sched = schedule(stock, news['published_at'])
     cutoff = ts(asof)
     def price(symbol, day):
-        row = db.execute('SELECT * FROM prices WHERE symbol=? AND session=?', (symbol, day)).fetchone()
-        if row and row['adjusted'] and ts(row['available_at']) <= cutoff:
-            return dict(row)
+        # A revision is only visible after its actual receipt, unless a historical
+        # availability claim has an explicit user-supplied provenance source.
+        # Raw quotes and adjusted closes are distinct series: periodic raw API
+        # refreshes must not invalidate the user's adjusted research history.
+        rows = db.execute('SELECT * FROM price_versions WHERE symbol=? AND session=? AND adjusted=1 ORDER BY id DESC', (symbol, day)).fetchall()
+        for row in rows:
+            if ts(row['knowledge_at']) <= cutoff:
+                if row['adjusted'] and ts(row['available_at']) <= cutoff:
+                    result=dict(row)
+                    result['provider_available_at']=result['available_at']
+                    result['available_at']=max(ts(row['knowledge_at']),ts(row['available_at'])).isoformat()
+                    return result
+                return None
+        # Demo generation writes to the compatibility price table directly.
+        # Legacy real prices have already been migrated into versioned storage.
+        if not rows:
+            row = db.execute('SELECT * FROM prices WHERE symbol=? AND session=?', (symbol, day)).fetchone()
+            if row and get(db,'meta','workspace')=='demo' and row['source']=='合成デモ（架空）' and row['adjusted'] and ts(row['available_at'])<=cutoff:
+                return dict(row)
         return None
-    base = price(stock['symbol'], sched['baseline'])
-    bench = price(stock['benchmark'], sched['baseline'])
+    base = basis['stock'] if basis else price(stock['symbol'], sched['baseline'])
+    bench = basis['benchmark'] if basis else price(stock['benchmark'], sched['baseline'])
+    if base and bench:
+        basis={'stock':base,'benchmark':bench,'session':sched['baseline']}
     results = []
     for h in HORIZONS:
         day = sched['targets'][str(h)]
@@ -62,6 +81,7 @@ def actuals(db, stock, news, asof):
             market = (b['close'] / bench['close'] - 1) * 100
             item.update(raw_return=raw, benchmark_return=market, abnormal_return=raw-market,
                         status='確定', available_at=max(ts(x['available_at']) for x in (base, bench, p, b)).isoformat(),
+                        evidence={'baseline':base,'benchmark_baseline':bench,'target':p,'benchmark_target':b},
                         volume_change=(p['volume']/base['volume']-1)*100 if p['volume'] is not None and base['volume'] else None)
         results.append(item)
-    return {'schedule': sched, 'outcomes': results}
+    return {'schedule': sched, 'basis':basis, 'outcomes': results}

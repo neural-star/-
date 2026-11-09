@@ -1,0 +1,2 @@
+# Optional; models are loaded from an existing local directory only.
+sentence-transformers==5.1.2

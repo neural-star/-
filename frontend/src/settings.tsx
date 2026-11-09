@@ -1,0 +1,12 @@
+import React,{useState} from 'react';
+import {Row,api,mode} from './api';
+import {Panel,Table,Btn,Link,Run} from './components';
+export function SettingsView({state,run,refresh}:{state:Row,run:Run,refresh:()=>Promise<any>}){
+ const [cfg,setCfg]=useState<Row>(state.settings);
+ return <div className="flow"><Panel title="API・ローカルモデルの設定"><Table headers={['機能','状態','サーバー側の設定']} rows={[
+ ['Groq',state.providers.groq?'キー設定済み（接続は分析時に確認）':'未設定','GROQ_API_KEY / GROQ_MODEL'],
+ ['Alpha Vantage',state.providers.prices?'キー設定済み（接続は取得時に確認）':'未設定','ALPHAVANTAGE_API_KEY'],
+ ['意味検索',state.providers.semantic_configured?'ローカルパス設定済み（ロードは検索時）':'未導入・文字TF-IDFで検索','NI_EMBEDDING_MODEL（ローカルディレクトリ）'],
+ ['価格データ',state.price_count+'件','対象市場からCSV/JSONで取り込み可能']
+ ]}/><p className="small muted spaced">キーは画面に入力・表示せず、起動時の環境変数で渡します。変更後はサーバーを再起動してください。ローカルモデルの導入方法と各データソースの利用条件はREADMEを参照してください。</p></Panel><Panel title="再学習の条件"><form className="fields" onSubmit={e=>{e.preventDefault();run(async()=>{await api('/settings',cfg);await refresh()})}}>{[['minimum','銘柄ごとの最低完了事例数',20,10000,1],['category_minimum','カテゴリーごとの最低学習件数',3,1000,1],['quality','最低品質（0.8〜1）',.8,1,.01],['improvement','採用に必要なMAE改善率（0.02 = 2%）',0,.5,.01],['interval_days','モデルの更新間隔（日）',1,365,1]].map(([k,l,min,max,step])=><label key={k}>{l}<input type="number" min={min} max={max} step={step} value={cfg[k]} onChange={e=>setCfg({...cfg,[k]:Number(e.target.value)})}/></label>)}<p className="small muted wide">単一ニュースで更新しません。条件を満たした後に手動で学習・評価し、改善を確認して採用します。</p><div className="wide"><button className="btn primary" type="submit">条件を保存</button></div></form></Panel><Panel title="データソースと取り込み"><p className="muted">BBC Business RSS / NHK経済RSS（キー不要、原文全文の再配信なし）、Alpha Vantage 日次終値（キー必要）、出典付きCSV/JSON。外部通信は取得ボタンを押したときだけ行います。</p><p className="small muted spaced">定期取得・自動売買はありません。学習用の調整済み終値と同一市場のベンチマークは、ご自身で利用権のあるデータを取り込んでください。SBI取扱リストも確認元を記録して手動管理します。</p><div className="actions spaced"><Link to="coverage">銘柄・株価を取り込む</Link><Link to="global">ニュースを取り込む</Link></div></Panel><Panel title="ワークスペースをエクスポート"><p className="small muted">予測・ニュース・価格・モデル評価・監査履歴をJSONで保存します。モデル本体とDBを含む完全バックアップは、サーバー停止後に .data をコピーしてください。</p><div className="spaced"><Btn onClick={()=>run(async()=>{const data=await api('/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='news-intelligence-'+mode+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})}>JSONを保存</Btn></div></Panel></div>
+}

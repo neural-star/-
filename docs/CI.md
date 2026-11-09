@@ -12,6 +12,8 @@
 | browser | 上のテスト・ビルド成功後、同じ実行のビルド成果物を使いChromiumでデスクトップ／モバイルの操作を検査 |
 | test | 全ジョブの成功を集約。既存の必須チェック名 `test` を維持 |
 
+使用するActionsはNode.js 24対応版をフルコミットSHAで固定しています。Dependabotはこの固定参照の更新PRも作成します。
+
 全ジョブのOSは `ubuntu-24.04` に固定しています。Playwright 1.56.1はUbuntu 26.04に対応していないため、`ubuntu-latest` の更新によってブラウザー導入が失敗しました。今後OSを変更する場合は、Playwrightの対応OSとセットで検証してください。ブラウザーは固定済みnpm依存に対応するものを `npx --no-install playwright install --with-deps chromium` で導入します。
 
 テスト用サーバーは隔離DBを使用し、APIキーを渡さずに起動します。起動待ちは最大30秒で、起動失敗はログに記録し、終了時はサーバーの停止も待ちます。ライブRSS、有料APIやモデルのダウンロードはCIでは実行しません。

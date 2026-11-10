@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "30 1 * * 1" # Monday 10:30 JST: refresh vulnerability checks.
 
 permissions:
   contents: read
@@ -81,6 +83,99 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.5'
+          enable-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --locked
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Python lint and formatting
+        run: |
+          uv run --locked --no-sync ruff check backend scripts
+          uv run --locked --no-sync ruff format --check backend scripts
+      - name: Python type checking
+        run: uv run --locked --no-sync pyright
+      - name: TypeScript lint, formatting and type checking
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run format:check
+          npm run typecheck
+      - name: Check generated API types match OpenAPI
+        run: |
+          uv run --locked --no-sync python scripts/export_openapi.py --output "$RUNNER_TEMP/openapi.json"
+          frontend/node_modules/.bin/openapi-typescript "$RUNNER_TEMP/openapi.json" --output frontend/src/generated-api.ts
+          frontend/node_modules/.bin/prettier --write frontend/src/generated-api.ts
+          git diff --exit-code -- frontend/src/generated-api.ts
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [python-production, python-development, python-semantic, npm-production, npm-all]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        if: startsWith(matrix.scope, 'python-')
+        with:
+          version: '0.13.5'
+          enable-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: startsWith(matrix.scope, 'npm-')
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Python audit tooling
+        if: startsWith(matrix.scope, 'python-')
+        run: uv sync --locked
+      - name: Export and audit locked Python dependencies
+        if: startsWith(matrix.scope, 'python-')
+        env:
+          AUDIT_SCOPE: ${{ matrix.scope }}
+        run: |
+          mkdir -p artifacts
+          case "$AUDIT_SCOPE" in
+            python-production) export_args=(--no-dev) ;;
+            python-development) export_args=() ;;
+            python-semantic) export_args=(--no-dev --extra semantic) ;;
+            *) exit 2 ;;
+          esac
+          uv export --locked --no-emit-project "${export_args[@]}" --output-file "artifacts/$AUDIT_SCOPE.txt" > /dev/null
+          uv run --locked --no-sync pip-audit --requirement "artifacts/$AUDIT_SCOPE.txt" --require-hashes --disable-pip --format json --output "artifacts/$AUDIT_SCOPE.json"
+      - name: Audit npm runtime dependencies
+        if: matrix.scope == 'npm-production'
+        working-directory: frontend
+        run: |
+          mkdir -p ../artifacts
+          npm audit --omit=dev --audit-level=low --json > ../artifacts/npm-production.json
+      - name: Audit npm development and runtime dependencies
+        if: matrix.scope == 'npm-all'
+        working-directory: frontend
+        run: |
+          mkdir -p ../artifacts
+          npm audit --audit-level=low --json > ../artifacts/npm-all.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: audit-${{ matrix.scope }}
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: warn
+
   browser:
     needs: [backend, frontend]
     # Playwright 1.56.1 supports Ubuntu 24.04, not the 26.04 ubuntu-latest image.
@@ -123,7 +218,7 @@ jobs:
   # Preserve a single required-check name when the checks above run separately.
   test:
     if: always()
-    needs: [workflow-lint, backend, frontend, browser]
+    needs: [workflow-lint, backend, frontend, quality, dependency-audit, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

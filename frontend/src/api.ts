@@ -1,7 +1,8 @@
+// Compatibility boundary for legacy model/operation payloads; new projections use contracts.ts.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
-export const mode =
-  localStorage.getItem("ni-workspace") === "demo" ? "demo" : "real";
-export async function api(path: string, body?: unknown): Promise<any> {
+export const mode = localStorage.getItem("ni-workspace") === "demo" ? "demo" : "real";
+export async function api<T = Row>(path: string, body?: unknown): Promise<T> {
   const response = await fetch("/api" + path, {
     method: body === undefined ? "GET" : "POST",
     headers: {
@@ -10,16 +11,25 @@ export async function api(path: string, body?: unknown): Promise<any> {
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(
-      typeof data.detail === "string"
-        ? data.detail
-        : JSON.stringify(data.detail),
-    );
-  return data;
+  const data: unknown = await response.json();
+  if (!response.ok) {
+    const payload =
+      data && typeof data === "object" && !Array.isArray(data)
+        ? (data as Record<string, unknown>)
+        : {};
+    const detail =
+      typeof payload.detail === "string"
+        ? payload.detail
+        : "処理に失敗しました。入力と接続状態を確認してください。";
+    const errorId =
+      typeof payload.error_id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(payload.error_id)
+        ? `（調査ID: ${payload.error_id}）`
+        : "";
+    throw new Error(detail + errorId);
+  }
+  return data as T;
 }
-export const stamp = (v?: string) =>
+export const stamp = (v?: string | null) =>
   v
     ? new Intl.DateTimeFormat("ja-JP", {
         timeZone: "Asia/Tokyo",
@@ -32,7 +42,7 @@ export const stamp = (v?: string) =>
     : "不明";
 export const pct = (v: number | null | undefined) =>
   v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2) + "%";
-export const direction = (v: number) =>
+export const direction = (v: number | null | undefined) =>
   v == null ? "データ不足" : v > 0 ? "上昇方向" : v < 0 ? "下落方向" : "中立";
 export const go = (path: string) => {
   location.hash = path;

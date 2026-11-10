@@ -1,20 +1,13 @@
-import React, { ReactNode, useState } from "react";
+import { ReactNode, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import Papa from "papaparse";
-import { api, Row } from "./api";
+import type { News } from "./contracts";
+import { api } from "./api";
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
-export function Notice({
-  children,
-  error = false,
-}: {
-  children: ReactNode;
-  error?: boolean;
-}) {
-  return (
-    <div className={"notice " + (error ? "error" : "warn")}>{children}</div>
-  );
+export function Notice({ children, error = false }: { children: ReactNode; error?: boolean }) {
+  return <div className={"notice " + (error ? "error" : "warn")}>{children}</div>;
 }
 export function Panel({
   title,
@@ -65,22 +58,10 @@ export function Link({ to, children }: { to: string; children: ReactNode }) {
     </a>
   );
 }
-export function Tag({
-  children,
-  tone = "",
-}: {
-  children: ReactNode;
-  tone?: string;
-}) {
+export function Tag({ children, tone = "" }: { children: ReactNode; tone?: string }) {
   return <span className={"pill " + tone}>{children}</span>;
 }
-export function Table({
-  headers,
-  rows,
-}: {
-  headers: string[];
-  rows: ReactNode[][];
-}) {
+export function Table({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
   return rows.length ? (
     <div className="table-wrap">
       <table>
@@ -112,8 +93,7 @@ export function Chart({
   series: { name: string; values: (number | null)[]; color: string }[];
 }) {
   const values = series.flatMap((s) => s.values).filter((v) => v != null);
-  if (!values.length)
-    return <Empty>グラフに表示できる観測値はありません。</Empty>;
+  if (!values.length) return <Empty>グラフに表示できる観測値はありません。</Empty>;
   const max = Math.max(1, ...values.map(Math.abs)),
     len = Math.max(...series.map((s) => s.values.length));
   const x = (i: number) => 45 + (i / Math.max(1, len - 1)) * 620,
@@ -172,7 +152,7 @@ export function Chart({
     </figure>
   );
 }
-export type Run = (fn: () => Promise<any>) => Promise<any>;
+export type Run = <T>(fn: () => Promise<T>) => Promise<T | null>;
 export function Importer({
   kind,
   done,
@@ -193,11 +173,11 @@ export function Importer({
   };
   async function submit() {
     await run(async () => {
-      let data: Row[];
+      let data: unknown[];
       if (value.trim().startsWith("[")) {
         data = JSON.parse(value);
       } else {
-        const parsed = Papa.parse<Row>(value, {
+        const parsed = Papa.parse<Record<string, string>>(value, {
           header: true,
           skipEmptyLines: true,
         });
@@ -213,8 +193,7 @@ export function Importer({
               adjusted: r.adjusted === "true",
             };
           }
-          if (kind === "stocks")
-            return { ...r, verified_at: r.verified_at || null };
+          if (kind === "stocks") return { ...r, verified_at: r.verified_at || null };
           return {
             ...r,
             symbols: r.symbols ? r.symbols.split("|") : [],
@@ -230,8 +209,7 @@ export function Importer({
   return (
     <div className="stack">
       <p className="muted small">
-        JSON配列／ヘッダー付きUTF-8
-        CSV。日時はタイムゾーン付きISO形式。ニュースのsymbolsはCSVでは |
+        JSON配列／ヘッダー付きUTF-8 CSV。日時はタイムゾーン付きISO形式。ニュースのsymbolsはCSVでは |
         区切り。
       </p>
       <input
@@ -266,14 +244,8 @@ export function Importer({
     </div>
   );
 }
-export function NewsForm({
-  run,
-  onDone,
-}: {
-  run: Run;
-  onDone: (n: Row) => void;
-}) {
-  const [form, setForm] = useState<Row>({
+export function NewsForm({ run, onDone }: { run: Run; onDone: (n: News) => void }) {
+  const [form, setForm] = useState<Record<string, string>>({
     title: "",
     body: "",
     url: "",
@@ -288,20 +260,18 @@ export function NewsForm({
     provenance_source: "",
   });
   const [attest, setAttest] = useState(false);
-  const change = (key: string, value: string) =>
-    setForm({ ...form, [key]: value });
+  const [extractionWarning, setExtractionWarning] = useState("");
+  const change = (key: string, value: string) => setForm({ ...form, [key]: value });
   return (
     <form
       className="fields"
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          const n = await api("/news", {
+          const n = await api<News>("/news", {
             ...form,
             occurred_at: form.occurred_at || null,
-            historical_available_at: attest
-              ? form.historical_available_at
-              : null,
+            historical_available_at: attest ? form.historical_available_at : null,
             provenance_source: attest ? form.provenance_source : "",
             symbols: form.symbols
               .split(",")
@@ -314,52 +284,45 @@ export function NewsForm({
     >
       <label className="wide">
         ニュースタイトル
-        <input
-          required
-          value={form.title}
-          onChange={(e) => change("title", e.target.value)}
-        />
+        <input required value={form.title} onChange={(e) => change("title", e.target.value)} />
       </label>
       <label className="wide">
         原文URL（任意）
-        <input
-          type="url"
-          value={form.url}
-          onChange={(e) => change("url", e.target.value)}
-        />
+        <input type="url" value={form.url} onChange={(e) => change("url", e.target.value)} />
       </label>
       <div className="wide actions">
         <Btn
           disabled={!form.url}
           onClick={() =>
             run(async () => {
-              const r = await api("/article", { url: form.url });
+              const r = await api<{
+                body: string;
+                extraction_status?: string;
+                warnings?: string[];
+              }>("/article", { url: form.url });
               change("body", r.body);
+              setExtractionWarning(
+                r.extraction_status === "needs_manual_input"
+                  ? "記事本文を特定できませんでした。原文を確認し、本文を直接入力してください。"
+                  : "抽出した本文を原文と照合してから登録してください。",
+              );
             })
           }
         >
           許可済み配信元から本文を取得
         </Btn>
-        <span className="small muted">
-          BBC／NHKのみ。取得条件を確認してください。
-        </span>
+        <span className="small muted">BBC／NHKのみ。取得条件を確認してください。</span>
       </div>
+      {extractionWarning && (
+        <div className="wide" role="status">
+          <Notice>{extractionWarning}</Notice>
+        </div>
+      )}
       <label className="wide">
         本文・要約
-        <textarea
-          required
-          value={form.body}
-          onChange={(e) => change("body", e.target.value)}
-        />
+        <textarea required value={form.body} onChange={(e) => change("body", e.target.value)} />
       </label>
-      {[
-        "source",
-        "published_at",
-        "occurred_at",
-        "country",
-        "sector",
-        "symbols",
-      ].map((k, i) => (
+      {["source", "published_at", "occurred_at", "country", "sector", "symbols"].map((k, i) => (
         <label key={k}>
           {
             [
@@ -380,10 +343,7 @@ export function NewsForm({
       ))}
       <label>
         カテゴリー
-        <select
-          value={form.category}
-          onChange={(e) => change("category", e.target.value)}
-        >
+        <select value={form.category} onChange={(e) => change("category", e.target.value)}>
           {[
             "未分類",
             "金融政策",
@@ -401,11 +361,7 @@ export function NewsForm({
       </label>
       <div className="wide stack">
         <label className="check">
-          <input
-            type="checkbox"
-            checked={attest}
-            onChange={(e) => setAttest(e.target.checked)}
-          />
+          <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} />
           過去時点でこの本文が利用できた履歴の根拠を申告する
         </label>
         <p className="small muted">
@@ -418,9 +374,7 @@ export function NewsForm({
               <input
                 required
                 value={form.historical_available_at}
-                onChange={(e) =>
-                  change("historical_available_at", e.target.value)
-                }
+                onChange={(e) => change("historical_available_at", e.target.value)}
               />
             </label>
             <label>

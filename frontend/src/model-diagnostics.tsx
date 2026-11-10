@@ -1,8 +1,7 @@
-import React from "react";
 import { Row, stamp } from "./api";
-import { Empty, Notice, Table, Tag } from "./components";
+import { Notice, Table, Tag } from "./components";
 
-const number = (value: number | undefined, digits = 3) =>
+const number = (value: number | null | undefined, digits = 3) =>
   value == null ? "—" : value.toFixed(digits);
 const percent = (value: number | null | undefined) =>
   value == null ? "—" : (value * 100).toFixed(1) + "%";
@@ -28,36 +27,68 @@ export function ModelDiagnostics({ report }: { report: Row }) {
         <div className="tags">
           <Tag>
             時系列の基準{" "}
-            {report.protocol?.time_axis === "feature_at"
-              ? "本文の利用可能時刻"
-              : "記録なし"}
+            {report.protocol?.time_axis === "feature_at" ? "本文の利用可能時刻" : "記録なし"}
           </Tag>
           <Tag>
             評価期間の再利用{" "}
-            {report.protocol?.evaluation_reuse_allowed === false
-              ? "禁止"
-              : "記録なし"}
+            {report.protocol?.evaluation_reuse_allowed === false ? "禁止" : "記録なし"}
           </Tag>
           <Tag>
-            独立した最終検証{" "}
-            {report.protocol?.final_holdout_claim ? "別途結果を確認" : "未完了"}
+            独立した最終検証 {report.protocol?.final_holdout_claim ? "別途結果を確認" : "未完了"}
           </Tag>
         </div>
         {report.adoption_rule && (
           <p className="small muted">
             採用比較: {report.adoption_rule.baseline} · 必要なMAE改善率{" "}
-            {(report.adoption_rule.minimum_improvement * 100).toFixed(1)}% ·
-            最低診断数 {report.adoption_rule.minimum_diagnostic_folds} ·{" "}
-            {report.adoption_rule.passed
-              ? "採用条件に適合"
-              : "採用条件に未適合"}
+            {percent(report.adoption_rule.minimum_improvement)} · 最低診断数{" "}
+            {report.adoption_rule.minimum_diagnostic_folds} ·{" "}
+            {report.adoption_rule.passed ? "採用条件に適合" : "採用条件に未適合"}
           </p>
+        )}
+        {report.gate && (
+          <section>
+            <h4>採用判定と改善幅の不確実性</h4>
+            <p className="small muted">
+              {report.gate.assumptions ||
+                "検証可能なブロック数と開発診断を満たしたときだけ採用を検討します。"}
+            </p>
+            <div className="tags spaced">
+              <Tag>時系列ブロック {report.gate.block_count ?? "未記録"}</Tag>
+              <Tag>診断での勝利 {report.gate.diagnostic_wins ?? "未記録"}</Tag>
+            </div>
+            {report.gate.campaign && (
+              <p className="small muted spaced">
+                候補の検査予算 {report.gate.campaign.number} / {report.gate.campaign.limit} ·
+                1候補の片側水準 {percent(report.gate.campaign.alpha)} · 全体予算{" "}
+                {percent(report.gate.campaign.family_alpha)}
+                。予算内での近似的な補正であり、実市場の誤採用率を保証しません。
+              </p>
+            )}
+            {(report.adoption_rule?.reasons || []).length > 0 && (
+              <ul className="small gold spaced">
+                {report.adoption_rule.reasons.map((reason: string) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+            )}
+            <Table
+              headers={["比較基準", "正規化改善幅", "片側下限", "判定"]}
+              rows={Object.entries(report.gate.comparisons || {}).map(([name, value]) => {
+                const c = value as Row;
+                return [
+                  name,
+                  number(c.mean),
+                  number(c.lower_bound),
+                  c.passed ? "条件適合" : "条件未達",
+                ];
+              })}
+            />
+          </section>
         )}
         <section>
           <h4>ウォークフォワード診断</h4>
           <p className="small muted spaced">
-            {walk?.purpose || "追加の時間順診断は記録されていません。"} ·{" "}
-            {walk?.status || "未記録"}
+            {walk?.purpose || "追加の時間順診断は記録されていません。"} · {walk?.status || "未記録"}
           </p>
           <div className="spaced">
             <Table
@@ -85,9 +116,7 @@ export function ModelDiagnostics({ report }: { report: Row }) {
         </section>
         <section>
           <h4>期間別の評価</h4>
-          <p className="small muted">
-            誤差はパーセントポイント。観測数は各期間の計算数です。
-          </p>
+          <p className="small muted">誤差はパーセントポイント。観測数は各期間の計算数です。</p>
           <div className="spaced">
             <Table
               headers={[
@@ -99,9 +128,8 @@ export function ModelDiagnostics({ report }: { report: Row }) {
                 "方向一致率",
                 "区間カバレッジ",
               ]}
-              rows={Object.entries(report.per_horizon || {}).map(
-                ([horizon, metric]) =>
-                  metricsRow(horizon + "営業日", metric as Row),
+              rows={Object.entries(report.per_horizon || {}).map(([horizon, metric]) =>
+                metricsRow(horizon + "営業日", metric as Row),
               )}
             />
           </div>
@@ -122,8 +150,8 @@ export function ModelDiagnostics({ report }: { report: Row }) {
                 "方向一致率",
                 "区間カバレッジ",
               ]}
-              rows={Object.entries(report.per_category || {}).map(
-                ([category, metric]) => metricsRow(category, metric as Row),
+              rows={Object.entries(report.per_category || {}).map(([category, metric]) =>
+                metricsRow(category, metric as Row),
               )}
             />
           </div>

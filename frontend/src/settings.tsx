@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { Row, api, mode } from "./api";
+import { useState } from "react";
+import type { Settings, WorkspaceState } from "./contracts";
+import { api, mode } from "./api";
 import { Panel, Table, Btn, Link, Run } from "./components";
 import { OperationsView } from "./operations";
 
@@ -8,11 +9,11 @@ export function SettingsView({
   run,
   refresh,
 }: {
-  state: Row;
+  state: WorkspaceState;
   run: Run;
-  refresh: () => Promise<any>;
+  refresh: () => Promise<unknown>;
 }) {
-  const [cfg, setCfg] = useState<Row>(state.settings);
+  const [cfg, setCfg] = useState<Settings>(state.settings);
   const [saved, setSaved] = useState(false);
   return (
     <div className="flow">
@@ -22,16 +23,12 @@ export function SettingsView({
           rows={[
             [
               "Groq",
-              state.providers.groq
-                ? "キー設定済み（接続は分析時に確認）"
-                : "未設定",
+              state.providers.groq ? "キー設定済み（接続は分析時に確認）" : "未設定",
               "GROQ_API_KEY / GROQ_MODEL",
             ],
             [
               "Alpha Vantage",
-              state.providers.prices
-                ? "キー設定済み（接続は取得時に確認）"
-                : "未設定",
+              state.providers.prices ? "キー設定済み（接続は取得時に確認）" : "未設定",
               "ALPHAVANTAGE_API_KEY",
             ],
             [
@@ -41,11 +38,7 @@ export function SettingsView({
                 : "未導入・文字TF-IDFで検索",
               "NI_EMBEDDING_MODEL（ローカルディレクトリ）",
             ],
-            [
-              "価格データ",
-              state.price_count + "件",
-              "対象市場からCSV/JSONで取り込み可能",
-            ],
+            ["価格データ", state.price_count + "件", "対象市場からCSV/JSONで取り込み可能"],
           ]}
         />
         <p className="small muted spaced">
@@ -65,7 +58,7 @@ export function SettingsView({
           }}
         >
           {[
-            ["minimum", "銘柄ごとの最低完了事例数", 20, 10000, 1],
+            ["minimum", "銘柄ごとの最低完了事例数", 200, 10000, 1],
             ["category_minimum", "カテゴリーごとの最低学習件数", 3, 1000, 1],
             ["quality", "最低品質（0.8〜1）", 0.8, 1, 0.01],
             ["improvement", "採用に必要なMAE改善率（0.02 = 2%）", 0, 0.5, 0.01],
@@ -78,7 +71,7 @@ export function SettingsView({
                 min={min}
                 max={max}
                 step={step}
-                value={cfg[key]}
+                value={cfg[key as keyof Settings]}
                 onChange={(e) => {
                   setCfg({ ...cfg, [key]: Number(e.target.value) });
                   setSaved(false);
@@ -105,8 +98,7 @@ export function SettingsView({
       <OperationsView run={run} stocks={state.stocks} />
       <Panel title="データソースと取り込み">
         <p className="muted">
-          BBC Business RSS / NHK経済RSS（キー不要、原文全文の再配信なし）、Alpha
-          Vantage
+          BBC Business RSS / NHK経済RSS（キー不要、原文全文の再配信なし）、Alpha Vantage
           日次終値（キー必要）、出典付きCSV/JSONに対応しています。取得ボタン、または有効化した定期取得で外部に接続します。
         </p>
         <p className="small muted spaced">

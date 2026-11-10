@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, mode, Row, stamp } from "./api";
-import { Btn, Empty, Notice, Panel, Run, Table, Tag } from "./components";
+import { Btn, Notice, Panel, Run, Table, Tag } from "./components";
 
 const resultLabel = (status: string) =>
   (
@@ -74,9 +74,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
       <Panel
         title="定期取得・実績照合"
         right={
-          <Tag tone={status?.enabled ? "accent" : ""}>
-            {status?.enabled ? "有効" : "停止中"}
-          </Tag>
+          <Tag tone={status?.enabled ? "accent" : ""}>{status?.enabled ? "有効" : "停止中"}</Tag>
         }
       >
         <p className="small muted">
@@ -108,11 +106,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
           className="fields spaced"
           onSubmit={(e) => {
             e.preventDefault();
-            action(
-              "/operations/settings",
-              config,
-              "定期取得の設定を保存しました",
-            );
+            action("/operations/settings", config, "定期取得の設定を保存しました");
           }}
         >
           <label className="check">
@@ -120,9 +114,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
               type="checkbox"
               checked={config.enabled}
               disabled={mode === "demo"}
-              onChange={(e) =>
-                setConfig({ ...config, enabled: e.target.checked })
-              }
+              onChange={(e) => setConfig({ ...config, enabled: e.target.checked })}
             />
             定期取得を有効にする
           </label>
@@ -153,9 +145,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
                       ...config,
                       providers: e.target.checked
                         ? [...config.providers, provider]
-                        : config.providers.filter(
-                            (p: string) => p !== provider,
-                          ),
+                        : config.providers.filter((p: string) => p !== provider),
                     })
                   }
                 />
@@ -167,9 +157,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
             <input
               type="checkbox"
               checked={config.reconcile}
-              onChange={(e) =>
-                setConfig({ ...config, reconcile: e.target.checked })
-              }
+              onChange={(e) => setConfig({ ...config, reconcile: e.target.checked })}
             />
             保存済み価格で予測の実績を照合する
           </label>
@@ -203,9 +191,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
                         ...config,
                         price_symbols: e.target.checked
                           ? [...config.price_symbols, stock.symbol]
-                          : config.price_symbols.filter(
-                              (s: string) => s !== stock.symbol,
-                            ),
+                          : config.price_symbols.filter((s: string) => s !== stock.symbol),
                       })
                     }
                   />
@@ -232,9 +218,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
                         ...config,
                         model_symbols: e.target.checked
                           ? [...config.model_symbols, stock.symbol]
-                          : config.model_symbols.filter(
-                              (s: string) => s !== stock.symbol,
-                            ),
+                          : config.model_symbols.filter((s: string) => s !== stock.symbol),
                       })
                     }
                   />
@@ -261,9 +245,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
                 type="checkbox"
                 checked={config.auto_adopt}
                 disabled={mode === "demo" || !config.auto_train}
-                onChange={(e) =>
-                  setConfig({ ...config, auto_adopt: e.target.checked })
-                }
+                onChange={(e) => setConfig({ ...config, auto_adopt: e.target.checked })}
               />
               評価の採用条件を満たしたモデルを自動採用する
             </label>
@@ -274,9 +256,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
             </button>
             <Btn
               disabled={mode === "demo" || status?.running}
-              onClick={() =>
-                action("/operations/run", {}, "取得・照合処理を実行しました")
-              }
+              onClick={() => action("/operations/run", {}, "取得・照合処理を実行しました")}
             >
               今すぐ取得・照合
             </Btn>
@@ -286,10 +266,9 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
         {status && (
           <p className="small muted spaced">
             最終試行 {stamp(status.scheduler?.last_attempt_at)} · 次回予定{" "}
-            {stamp(status.next_run_at || status.scheduler?.next_run_at)} ·
-            連続失敗 {status.scheduler?.consecutive_failures ?? 0}回 ·
-            連続要確認 {status.scheduler?.consecutive_warnings ?? 0}回
-            {status.running ? " · 実行中" : ""}
+            {stamp(status.next_run_at || status.scheduler?.next_run_at)} · 連続失敗{" "}
+            {status.scheduler?.consecutive_failures ?? 0}回 · 連続要確認{" "}
+            {status.scheduler?.consecutive_warnings ?? 0}回{status.running ? " · 実行中" : ""}
           </p>
         )}
         {message && (
@@ -312,30 +291,18 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
                   <div key={i}>
                     <strong>{step.task}</strong> · {resultLabel(step.status)}
                     {step.count != null ? ` · ${step.count}件` : ""}
-                    {step.new_count != null && (
-                      <span>（新規 {step.new_count}件）</span>
-                    )}
+                    {step.new_count != null && <span>（新規 {step.new_count}件）</span>}
                     {step.freshness && (
                       <p className="small muted">
-                        取得確認時点の鮮度: {freshnessLabel(step.freshness)} ·
-                        最新記事公開 {stamp(step.latest_published_at)}
-                        {step.age_hours != null && (
-                          <> · 公表から{step.age_hours}時間</>
-                        )}
+                        取得確認時点の鮮度: {freshnessLabel(step.freshness)} · 最新記事公開{" "}
+                        {stamp(step.latest_published_at)}
+                        {step.age_hours != null && <> · 公表から{step.age_hours}時間</>}
                       </p>
                     )}
                     {step.note && <p className="small muted">{step.note}</p>}
-                    {step.warning && (
-                      <p className="gold small">{step.warning}</p>
-                    )}
+                    {step.warning && <p className="gold small">{step.warning}</p>}
                     {step.error && (
-                      <p
-                        className={
-                          step.status === "blocked"
-                            ? "gold small"
-                            : "down small"
-                        }
-                      >
+                      <p className={step.status === "blocked" ? "gold small" : "down small"}>
                         {step.error}
                       </p>
                     )}
@@ -350,9 +317,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
         title="DBの検査・バックアップ"
         right={
           <Tag tone={status?.integrity?.status === "ok" ? "accent" : "gold"}>
-            {status?.integrity?.status === "ok"
-              ? "整合性確認済み"
-              : "確認待ち / 要確認"}
+            {status?.integrity?.status === "ok" ? "整合性確認済み" : "確認待ち / 要確認"}
           </Tag>
         }
       >
@@ -373,9 +338,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
             DBバックアップを作成
           </Btn>
         </div>
-        <p className="small muted spaced">
-          整合性検査 {stamp(status?.integrity?.checked_at)}
-        </p>
+        <p className="small muted spaced">整合性検査 {stamp(status?.integrity?.checked_at)}</p>
         <Table
           headers={["作成日時", "モード", "サイズ", "識別子 / SHA-256"]}
           rows={(status?.backups || []).map((backup: Row) => [

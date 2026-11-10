@@ -1,0 +1,182 @@
+{
+  "kind": "synthetic_performance",
+  "created_at": "2026-11-10T22:15:31.507607+00:00",
+  "environment": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "logical_cpus": 5
+  },
+  "method": "Identical seed and fixture; one cold call then warm repetitions in isolated subprocesses. No prices. Runtime dependencies shared between revisions.",
+  "current": [
+    {
+      "articles": 2000,
+      "fixture_seed": 20261110,
+      "body_max_chars": 820,
+      "related_fraction": 0.2,
+      "price_rows": 0,
+      "db_bytes": 13078528,
+      "measurements": {
+        "state": {
+          "cold_seconds": 0.022782757000186393,
+          "warm_median_seconds": 0.012981145000139804,
+          "samples_seconds": [
+            0.013084390999893003,
+            0.012981145000139804,
+            0.012397978000080911
+          ]
+        },
+        "similarity": {
+          "cold_seconds": 1.2199052720000054,
+          "warm_median_seconds": 0.17787111400002686,
+          "samples_seconds": [
+            0.17448005999995075,
+            0.17787111400002686,
+            0.1783968150000419
+          ]
+        },
+        "timeline": {
+          "cold_seconds": 0.7209585380001045,
+          "warm_median_seconds": 0.000976890000174535,
+          "samples_seconds": [
+            0.0013924949998909142,
+            0.0009583119999660994,
+            0.000976890000174535
+          ]
+        },
+        "dashboard": {
+          "cold_seconds": 0.013102197999842247,
+          "warm_median_seconds": 0.011699125999939497,
+          "samples_seconds": [
+            0.012181623000060426,
+            0.011510713000006945,
+            0.011699125999939497
+          ]
+        }
+      }
+    },
+    {
+      "articles": 8000,
+      "fixture_seed": 20261110,
+      "body_max_chars": 820,
+      "related_fraction": 0.2,
+      "price_rows": 0,
+      "db_bytes": 51355648,
+      "measurements": {
+        "state": {
+          "cold_seconds": 0.060682411000016145,
+          "warm_median_seconds": 0.05289768600005118,
+          "samples_seconds": [
+            0.05091140600006838,
+            0.05831448599997202,
+            0.05289768600005118
+          ]
+        },
+        "similarity": {
+          "cold_seconds": 4.688700870000048,
+          "warm_median_seconds": 0.6757292109998616,
+          "samples_seconds": [
+            0.6757292109998616,
+            0.7480351849999352,
+            0.6661134029998266
+          ]
+        },
+        "timeline": {
+          "cold_seconds": 2.1684314979997907,
+          "warm_median_seconds": 0.0011836359999506385,
+          "samples_seconds": [
+            0.0014607520001845842,
+            0.0009513669999705598,
+            0.0011836359999506385
+          ]
+        },
+        "dashboard": {
+          "cold_seconds": 0.04883782699994299,
+          "warm_median_seconds": 0.047797855999988315,
+          "samples_seconds": [
+            0.047752858000194465,
+            0.047797855999988315,
+            0.04929356000002372
+          ]
+        }
+      }
+    }
+  ],
+  "reference_revision": "fbfbfec",
+  "reference": [
+    {
+      "articles": 2000,
+      "fixture_seed": 20261110,
+      "body_max_chars": 820,
+      "related_fraction": 0.2,
+      "price_rows": 0,
+      "db_bytes": 4337664,
+      "measurements": {
+        "state": {
+          "cold_seconds": 0.035735214999931486,
+          "warm_median_seconds": 0.02580543299995952,
+          "samples_seconds": [
+            0.027999567000051684,
+            0.02580543299995952,
+            0.024399963999940155
+          ]
+        },
+        "similarity": {
+          "cold_seconds": 1.092859399999952,
+          "warm_median_seconds": 0.9939614300001267,
+          "samples_seconds": [
+            1.0050113140000576,
+            0.9939614300001267,
+            0.9638250540001536
+          ]
+        },
+        "timeline": {
+          "cold_seconds": 0.2774382220000007,
+          "warm_median_seconds": 0.20893661499985683,
+          "samples_seconds": [
+            0.16363008500002252,
+            0.20893661499985683,
+            0.2352938770000037
+          ]
+        }
+      }
+    },
+    {
+      "articles": 8000,
+      "fixture_seed": 20261110,
+      "body_max_chars": 820,
+      "related_fraction": 0.2,
+      "price_rows": 0,
+      "db_bytes": 17125376,
+      "measurements": {
+        "state": {
+          "cold_seconds": 0.10425241899997673,
+          "warm_median_seconds": 0.08449914800007718,
+          "samples_seconds": [
+            0.0952871370000139,
+            0.0843885719998525,
+            0.08449914800007718
+          ]
+        },
+        "similarity": {
+          "cold_seconds": 3.9641704069999832,
+          "warm_median_seconds": 3.8886586630001148,
+          "samples_seconds": [
+            3.8886586630001148,
+            3.8693066299999828,
+            3.9243426680000084
+          ]
+        },
+        "timeline": {
+          "cold_seconds": 0.7818594590000885,
+          "warm_median_seconds": 0.639149782000004,
+          "samples_seconds": [
+            0.7474833239998588,
+            0.639149782000004,
+            0.6014486789999864
+          ]
+        }
+      }
+    }
+  ]
+}

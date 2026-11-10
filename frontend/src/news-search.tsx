@@ -1,6 +1,7 @@
-import React, { ReactNode, useEffect, useState } from "react";
+import type { News, Page, Stock, SourceStatus } from "./contracts";
+import { ReactNode, useEffect, useState } from "react";
 import { Plus, RefreshCw } from "lucide-react";
-import { api, go, mode, Row, stamp } from "./api";
+import { api, go, mode, stamp } from "./api";
 import { Btn, Empty, Importer, Notice, Panel, Run } from "./components";
 
 const categories = [
@@ -36,17 +37,15 @@ export function NewsSearch({
 }: {
   query: string;
   onQuery: (q: string) => void;
-  stocks: Row[];
-  sourceStatus: Row[];
-  renderCard: (n: Row) => ReactNode;
+  stocks: Stock[];
+  sourceStatus: SourceStatus[];
+  renderCard: (n: News) => ReactNode;
   run: Run;
-  refresh: () => Promise<any>;
+  refresh: () => Promise<unknown>;
 }) {
   const [filters, setFilters] = useState(initialFilters);
   const [page, setPage] = useState(0);
-  const [result, setResult] = useState<{ items: Row[]; total: number } | null>(
-    null,
-  );
+  const [result, setResult] = useState<Page<News> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -64,7 +63,7 @@ export function NewsSearch({
         limit: "25",
         offset: String(page * 25),
       });
-      api("/news/search?" + params)
+      api<Page<News>>("/news/search?" + params)
         .then((data) => {
           if (!cancelled) setResult(data);
         })
@@ -119,13 +118,19 @@ export function NewsSearch({
           {["bbc", "nhk"].map((provider) => {
             const source = sourceStatus.find((s) => s.provider === provider);
             const label =
-              source?.freshness === "recent"
-                ? "公表から72時間以内"
-                : source?.freshness === "stale"
-                  ? "古い記事・要確認"
-                  : source?.freshness === "empty"
-                    ? "配信記事なし・要確認"
-                    : "未取得";
+              source?.status === "fetch_failed"
+                ? "取得失敗・前回の成功情報を保持"
+                : source?.status === "invalid"
+                  ? "全項目が入力検証で不正"
+                  : source?.status === "partial"
+                    ? "一部スキップして取り込み済み"
+                    : source?.freshness === "recent"
+                      ? "公表から72時間以内"
+                      : source?.freshness === "stale"
+                        ? "古い記事・要確認"
+                        : source?.freshness === "empty"
+                          ? "配信記事なし・要確認"
+                          : "未取得";
             return (
               <article className="panel compact" key={provider}>
                 <div className="panel-head">
@@ -133,28 +138,38 @@ export function NewsSearch({
                   <span
                     className={
                       "pill " +
-                      (source?.freshness === "recent" ? "accent" : "gold")
+                      (source?.freshness === "recent" &&
+                      source.status !== "fetch_failed" &&
+                      source.status !== "invalid"
+                        ? "accent"
+                        : "gold")
                     }
                   >
                     {label}
                   </span>
                 </div>
-                <p className="small muted">
-                  最終チェック {stamp(source?.checked_at)}
-                </p>
-                <p className="small muted">
-                  最新記事公開 {stamp(source?.latest_published_at)}
-                </p>
+                <p className="small muted">最終チェック {stamp(source?.checked_at)}</p>
+                <p className="small muted">最新記事公開 {stamp(source?.latest_published_at)}</p>
                 {source && (
                   <p className="small muted">
-                    取得 {source.count ?? 0}件
-                    {source.new_count != null && (
-                      <> · 新規 {source.new_count}件</>
-                    )}
-                    {source.age_hours != null && (
-                      <> · 公表から{source.age_hours}時間（確認時点）</>
-                    )}
+                    有効 {source.valid_count ?? source.count ?? 0}件
+                    {source.new_count != null && <> · 新規 {source.new_count}件</>}
+                    {source.duplicate_count != null && <> · 重複 {source.duplicate_count}件</>}
+                    {source.skipped_count != null && <> · スキップ {source.skipped_count}件</>}
+                    {source.age_hours != null && <> · 公表から{source.age_hours}時間（確認時点）</>}
                   </p>
+                )}
+                {!!source?.skipped_count && (
+                  <ul className="small gold">
+                    {Object.entries(source.reason_counts || {}).map(([reason, count]) => (
+                      <li key={reason}>
+                        {reason}: {count}件
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {(source?.message || source?.error) && (
+                  <p className="small gold">{source.message || source.error}</p>
                 )}
                 {source && source.freshness !== "recent" && (
                   <p className="small gold spaced">
@@ -178,10 +193,7 @@ export function NewsSearch({
           </label>
           <label>
             カテゴリー
-            <select
-              value={filters.category}
-              onChange={(e) => filter("category", e.target.value)}
-            >
+            <select value={filters.category} onChange={(e) => filter("category", e.target.value)}>
               <option value="">すべて</option>
               {categories.map((c) => (
                 <option key={c}>{c}</option>
@@ -206,10 +218,7 @@ export function NewsSearch({
           </label>
           <label>
             関連銘柄
-            <select
-              value={filters.symbol}
-              onChange={(e) => filter("symbol", e.target.value)}
-            >
+            <select value={filters.symbol} onChange={(e) => filter("symbol", e.target.value)}>
               <option value="">すべて</option>
               {stocks.map((s) => (
                 <option key={s.symbol}>{s.symbol}</option>
@@ -218,10 +227,7 @@ export function NewsSearch({
           </label>
           <label>
             分析状態
-            <select
-              value={filters.analysis}
-              onChange={(e) => filter("analysis", e.target.value)}
-            >
+            <select value={filters.analysis} onChange={(e) => filter("analysis", e.target.value)}>
               <option value="">すべて</option>
               <option value="groq">Groq分析済み</option>
               <option value="local">ローカル分析済み</option>
@@ -230,10 +236,7 @@ export function NewsSearch({
           </label>
           <label>
             並び順
-            <select
-              value={filters.sort}
-              onChange={(e) => filter("sort", e.target.value)}
-            >
+            <select value={filters.sort} onChange={(e) => filter("sort", e.target.value)}>
               <option value="new">新着順</option>
               <option value="old">公開が古い順</option>
               <option value="related">関連銘柄数順</option>

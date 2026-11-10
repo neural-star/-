@@ -71,7 +71,7 @@ FTS5 trigramは3文字以上の候補抽出に使い、短い日本語や非対�
 | 検証 | 結果 |
 |---|---|
 | `uv sync --locked` / `uv pip check` | 成功。Python 3.12と固定依存を使用 |
-| Python回帰テスト | **212件成功・失敗0・スキップ0**。`pytest -q --junitxml=artifacts/pytest.xml`、約8.6秒 |
+| Python回帰テスト | **212件成功・失敗0・スキップ0**。`pytest -q --junitxml=artifacts/pytest.xml`、約7.15秒 |
 | 本番ビルド・strict型検査 | `npm run build`、`npm run typecheck` 成功。strictと未使用項目検査を有効化 |
 | Ruff lint/format・pyright | Ruff lint成功、37ファイル整形検査成功、pyrightのエラー0。Python型検査はbackend/appのbasicモードが対象 |
 | ESLint・Prettier・API型同期 | 成功。OpenAPIの書出し、TS生成型とソースの整合、actionlintも成功 |
@@ -83,7 +83,7 @@ FTS5 trigramは3文字以上の候補抽出に使い、短い日本語や非対�
 | 無信号/既知信号の合成実験 | 各10試行。無信号の採用0/10、既知信号の採用10/10。条件・限界は下記 |
 | 同条件の性能測定 | 下表と[測定JSON](validation/performance-review.json)。温間経路は改善し、冷間時間とDB容量は増加 |
 | 公開RSS疎通 | 2026年11月11日07:07 JST、BBC48件・NHK100件。最新記事の時刻も確認。[結果JSON](validation/provider-review.json) |
-| GitHub上の新CI実行 | 未確認。CI定義の追加とローカル検査の成功を、GitHub上の成功として扱わない |
+| GitHub上の新CI実行 | **全11ジョブ成功**。[実行42913492961](https://github.com/neural-star/-/actions/runs/42913492961)、検証対象 `1e6e32b`。[結果JSON](validation/ci-review.json)。その後の文書追記は実装コードを変更しない |
 
 ### 統計実験の条件と限界
 

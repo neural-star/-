@@ -52,7 +52,7 @@ let browser;
   assert(!overflow,label+' has horizontal overflow: '+JSON.stringify(geometry));
  };
  fs.mkdirSync(path.join(root,'artifacts'),{recursive:true});
- await page.goto(base);await wait();assert((await page.locator('body').innerText()).includes('保存ニュース'));assert.equal(await page.locator('.story').count(),0);
+ const initialDocument=await page.goto(base);assert.equal(initialDocument.headers()['cache-control'],'no-store');await wait();assert((await page.locator('body').innerText()).includes('保存ニュース'));assert.equal(await page.locator('.story').count(),0);
  assert.equal(await experienceSelect().inputValue(),'standard');
  await shot('desktop-real-empty');
  await page.getByRole('button',{name:'ニュース入力',exact:true}).click();await wait();

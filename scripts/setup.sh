@@ -5,5 +5,5 @@ command -v uv >/dev/null || { echo "uvをインストールしてください: h
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$PWD/.data/uv-cache}"
 mkdir -p .data/npm-cache
 uv sync --locked
-(cd frontend && npm ci --no-audit --no-fund --cache "$PWD/../.data/npm-cache" && npm run build)
+node scripts/build-frontend.cjs
 uv pip check

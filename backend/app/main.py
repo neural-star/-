@@ -772,4 +772,4 @@ if DIST.exists():
     def frontend(path: str):
         if path.startswith("api/"):
             raise HTTPException(404, "APIが見つかりません")
-        return FileResponse(DIST / "index.html")
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-store"})

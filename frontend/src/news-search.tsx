@@ -1,3 +1,5 @@
+import { ExperienceDetails, ProfessionalNote } from "./experience-guide";
+import { useExperience } from "./experience";
 import type { News, Page, Stock, SourceStatus } from "./contracts";
 import { ReactNode, useEffect, useState } from "react";
 import { Plus, RefreshCw } from "lucide-react";
@@ -43,6 +45,9 @@ export function NewsSearch({
   run: Run;
   refresh: () => Promise<unknown>;
 }) {
+  const { experience } = useExperience();
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedVisible = experience !== "beginner" || advancedOpen;
   const [filters, setFilters] = useState(initialFilters);
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<Page<News> | null>(null);
@@ -87,8 +92,29 @@ export function NewsSearch({
     await refresh();
     setRevision((n) => n + 1);
   }
+  const activeCount = Object.entries(filters).filter(([key, value]) =>
+    key === "sort" ? value !== "new" : !!value,
+  ).length;
+  const advancedCount = Object.entries(filters).filter(
+    ([key, value]) =>
+      !["category", "symbol"].includes(key) && (key === "sort" ? value !== "new" : !!value),
+  ).length;
   return (
     <div className="flow">
+      {experience === "beginner" && (
+        <Notice>
+          <strong>まずは気になる言葉で探しましょう</strong>
+          <p className="spaced">
+            下の見出しを押すと、記事の内容・出典・関連する会社を確認できます。キーワードを空にするとすべての取得済みニュースを表示します。
+          </p>
+        </Notice>
+      )}
+      <ProfessionalNote>
+        <strong>ニュース・スクリーニング</strong>
+        <p>
+          最新版を25件ずつ表示。公開日と発生日を区別し、JSTで期間を指定します。未分析記事の影響度スコアは作りません。
+        </p>
+      </ProfessionalNote>
       <div className="actions">
         <Btn primary onClick={() => go("input")}>
           <Plus size={15} />
@@ -163,7 +189,16 @@ export function NewsSearch({
                   <ul className="small gold">
                     {Object.entries(source.reason_counts || {}).map(([reason, count]) => (
                       <li key={reason}>
-                        {reason}: {count}件
+                        {experience === "beginner"
+                          ? {
+                              missing_publication_time: "公開日時がない",
+                              missing_timezone: "日時のタイムゾーンがない",
+                              invalid_publication_time: "公開日時を読み取れない",
+                              invalid_fields: "タイトルなどの入力条件を満たさない",
+                              input_validation: "入力条件を満たさない",
+                            }[reason] || "取り込み条件を満たさない項目"
+                          : reason}
+                        : {count}件
                       </li>
                     ))}
                   </ul>
@@ -182,6 +217,30 @@ export function NewsSearch({
         </div>
       </Panel>
       <Panel title="ニュースを絞り込む">
+        {experience === "beginner" && (
+          <div className="actions spaced">
+            <button
+              type="button"
+              className="btn"
+              aria-expanded={advancedOpen}
+              onClick={() => setAdvancedOpen(!advancedOpen)}
+            >
+              {advancedOpen ? "詳しい条件を閉じる" : "日付・地域などで詳しく絞る"}
+              {advancedCount ? `（${advancedCount}条件を設定中）` : ""}
+            </button>
+            {(activeCount > 0 || query) && (
+              <Btn
+                onClick={() => {
+                  setPage(0);
+                  setFilters(initialFilters);
+                  onQuery("");
+                }}
+              >
+                絞り込みを解除
+              </Btn>
+            )}
+          </div>
+        )}
         <div className="fields filter-grid">
           <label>
             キーワード
@@ -200,22 +259,26 @@ export function NewsSearch({
               ))}
             </select>
           </label>
-          <label>
-            国・地域
-            <input
-              value={filters.country}
-              onChange={(e) => filter("country", e.target.value)}
-              placeholder="例：日本"
-            />
-          </label>
-          <label>
-            業種
-            <input
-              value={filters.sector}
-              onChange={(e) => filter("sector", e.target.value)}
-              placeholder="例：半導体"
-            />
-          </label>
+          {advancedVisible && (
+            <label>
+              国・地域
+              <input
+                value={filters.country}
+                onChange={(e) => filter("country", e.target.value)}
+                placeholder="例：日本"
+              />
+            </label>
+          )}
+          {advancedVisible && (
+            <label>
+              業種
+              <input
+                value={filters.sector}
+                onChange={(e) => filter("sector", e.target.value)}
+                placeholder="例：半導体"
+              />
+            </label>
+          )}
           <label>
             関連銘柄
             <select value={filters.symbol} onChange={(e) => filter("symbol", e.target.value)}>
@@ -225,55 +288,67 @@ export function NewsSearch({
               ))}
             </select>
           </label>
-          <label>
-            分析状態
-            <select value={filters.analysis} onChange={(e) => filter("analysis", e.target.value)}>
-              <option value="">すべて</option>
-              <option value="groq">Groq分析済み</option>
-              <option value="local">ローカル分析済み</option>
-              <option value="none">Groq・ローカル未分析</option>
-            </select>
-          </label>
-          <label>
-            並び順
-            <select value={filters.sort} onChange={(e) => filter("sort", e.target.value)}>
-              <option value="new">新着順</option>
-              <option value="old">公開が古い順</option>
-              <option value="related">関連銘柄数順</option>
-            </select>
-          </label>
-          <label>
-            公開日から（JST）
-            <input
-              type="date"
-              value={filters.from}
-              onChange={(e) => filter("from", e.target.value)}
-            />
-          </label>
-          <label>
-            公開日まで（JST）
-            <input
-              type="date"
-              value={filters.until}
-              onChange={(e) => filter("until", e.target.value)}
-            />
-          </label>
-          <label>
-            発生日から（JST）
-            <input
-              type="date"
-              value={filters.occurred_from}
-              onChange={(e) => filter("occurred_from", e.target.value)}
-            />
-          </label>
-          <label>
-            発生日まで（JST）
-            <input
-              type="date"
-              value={filters.occurred_until}
-              onChange={(e) => filter("occurred_until", e.target.value)}
-            />
-          </label>
+          {advancedVisible && (
+            <label>
+              分析状態
+              <select value={filters.analysis} onChange={(e) => filter("analysis", e.target.value)}>
+                <option value="">すべて</option>
+                <option value="groq">Groq分析済み</option>
+                <option value="local">ローカル分析済み</option>
+                <option value="none">Groq・ローカル未分析</option>
+              </select>
+            </label>
+          )}
+          {advancedVisible && (
+            <label>
+              並び順
+              <select value={filters.sort} onChange={(e) => filter("sort", e.target.value)}>
+                <option value="new">新着順</option>
+                <option value="old">公開が古い順</option>
+                <option value="related">関連銘柄数順</option>
+              </select>
+            </label>
+          )}
+          {advancedVisible && (
+            <label>
+              公開日から（JST）
+              <input
+                type="date"
+                value={filters.from}
+                onChange={(e) => filter("from", e.target.value)}
+              />
+            </label>
+          )}
+          {advancedVisible && (
+            <label>
+              公開日まで（JST）
+              <input
+                type="date"
+                value={filters.until}
+                onChange={(e) => filter("until", e.target.value)}
+              />
+            </label>
+          )}
+          {advancedVisible && (
+            <label>
+              発生日から（JST）
+              <input
+                type="date"
+                value={filters.occurred_from}
+                onChange={(e) => filter("occurred_from", e.target.value)}
+              />
+            </label>
+          )}
+          {advancedVisible && (
+            <label>
+              発生日まで（JST）
+              <input
+                type="date"
+                value={filters.occurred_until}
+                onChange={(e) => filter("occurred_until", e.target.value)}
+              />
+            </label>
+          )}
         </div>
         <p className="small muted spaced">
           発生日時が不明な記事は、発生日による検索結果に含まれません。ローカル分析済みは実行記録の有無です。予測が保存済みとは限りません。
@@ -317,9 +392,11 @@ export function NewsSearch({
           次へ
         </Btn>
       </div>
-      <Panel title="ニュースを一括取り込み">
-        <Importer kind="news" run={run} done={update} />
-      </Panel>
+      <ExperienceDetails title="ファイルからニュースをまとめて取り込む">
+        <Panel title="ニュースを一括取り込み">
+          <Importer kind="news" run={run} done={update} />
+        </Panel>
+      </ExperienceDetails>
     </div>
   );
 }

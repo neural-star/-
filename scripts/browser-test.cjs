@@ -40,8 +40,20 @@ let browser;
  const wait=async()=>{await page.waitForLoadState('networkidle');await page.locator('.content[aria-busy="false"]').waitFor()};
  const nav=async(id)=>{await page.goto(base+'/#'+id);await wait()};
  const shot=async(name)=>page.screenshot({path:path.join(root,'artifacts',name+'.png'),fullPage:true});
+ const experienceSelect=()=>page.getByRole('combobox',{name:'表示モード',exact:true}).first();
+ const setExperience=async(value)=>{
+  await experienceSelect().selectOption(value);
+  await page.waitForFunction(expected=>document.documentElement.dataset.experience===expected,value);
+  assert.equal(await experienceSelect().inputValue(),value);
+ };
+ const assertFits=async(label,target=page)=>{
+  const overflow=await target.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+  const geometry=overflow?await target.evaluate(()=>[...document.querySelectorAll('div,section,article,details')].map(e=>({tag:e.tagName,className:e.className,right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width})).filter(e=>e.right>innerWidth+1).slice(0,8)):[];
+  assert(!overflow,label+' has horizontal overflow: '+JSON.stringify(geometry));
+ };
  fs.mkdirSync(path.join(root,'artifacts'),{recursive:true});
  await page.goto(base);await wait();assert((await page.locator('body').innerText()).includes('保存ニュース'));assert.equal(await page.locator('.story').count(),0);
+ assert.equal(await experienceSelect().inputValue(),'standard');
  await shot('desktop-real-empty');
  await page.getByRole('button',{name:'ニュース入力',exact:true}).click();await wait();
  await page.getByLabel('ニュースタイトル',{exact:true}).fill('ブラウザテスト：半導体受注の変化');
@@ -95,6 +107,20 @@ let browser;
  await page.getByRole('button',{name:'ローカルで分析',exact:true}).click();await wait();
  assert.equal(await page.locator('.chart').count(),1);
  await shot('desktop-local-analysis');
+ // Changing display level must not reset the chosen article, stock or result.
+ const originalAnalysis=await page.locator('.content').innerText();
+ for(const value of ['beginner','professional','standard']){
+  await setExperience(value);
+  assert.equal(await page.getByLabel('対象ニュース',{exact:true}).inputValue(),state.news[0].id);
+  assert.equal(await page.getByLabel('分析銘柄',{exact:false}).inputValue(),'DEMO');
+  assert(await page.getByRole('button',{name:'予測を固定して保存',exact:true}).isEnabled());
+  if(value==='beginner'){
+   const details=page.getByText('計算方法と詳しいデータ',{exact:true}).locator('..');
+   assert.equal(await details.getAttribute('open'),null);
+   assert((await page.locator('.content').innerText()).includes('確信度：数値化しません'));
+  }
+ }
+ assert.equal(await page.locator('.content').innerText(),originalAnalysis);
  await page.getByRole('button',{name:'予測を固定して保存',exact:true}).click();await wait();
  assert.equal(new URL(page.url()).hash,'#compare');await page.getByText('結果待ち',{exact:true}).first().waitFor();
  await nav('history');await page.getByLabel('対象ニュース',{exact:true}).selectOption(state.news.at(-2).id);await page.getByLabel('分析銘柄',{exact:false}).selectOption('DEMO');
@@ -110,12 +136,112 @@ let browser;
   }
   await nav('dashboard');await shot(width===390?'mobile-demo-dashboard':'desktop-demo-dashboard');
  }
+ // Each experience remains usable at both sizes, including direct research URLs.
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:1000});
+  for(const value of ['beginner','standard','professional']){
+   await nav('dashboard');await setExperience(value);
+   assert((await page.locator('.banner').innerText()).includes('架空'));
+   if(value==='beginner')await page.getByRole('heading',{name:'はじめての方へ：ニュースを調べる4ステップ',exact:true}).waitFor();
+   else assert.equal(await page.getByRole('heading',{name:'はじめての方へ：ニュースを調べる4ステップ',exact:true}).count(),0);
+   if(value==='professional')await page.getByLabel('調査ワークスペース',{exact:true}).waitFor();
+   await assertFits(value+' dashboard at '+width);
+   await shot((width===390?'mobile':'desktop')+'-'+value+'-dashboard');
+   for(const id of ['global','local','training','settings','news/'+state.news[0].id]){
+    await nav(id);assert.equal(await experienceSelect().inputValue(),value);
+    assert.equal(await page.locator('h1').count(),1);await assertFits(value+' '+id+' at '+width);
+    if(value==='professional'&&id==='training')assert.notEqual(await page.locator('.model-diagnostics').first().getAttribute('open'),null);
+   }
+  }
+ }
+ // A beginner can still reach a technical page and deliberately expand the menu.
+ await setExperience('beginner');await nav('timeline');
+ await page.getByRole('combobox',{name:'対象銘柄',exact:true}).waitFor();
+ assert.equal(new URL(page.url()).hash,'#timeline');
+ await page.getByRole('button',{name:'メニューを開く'}).click();
+ const advancedMenu=page.locator('.sidebar summary').filter({hasText:'詳しい機能'});
+ assert.notEqual(await advancedMenu.locator('..').getAttribute('open'),null);
+ await advancedMenu.click();await advancedMenu.press('Enter');
+ await page.locator('.nav-link[href="#training"]').click();await wait();
+ assert.equal(new URL(page.url()).hash,'#training');await nav('timeline');
+ const peer=await context.newPage();peer.on('pageerror',e=>errors.push(e.message));
+ await peer.goto(base+'/#dashboard');await peer.locator('.content[aria-busy="false"]').waitFor();
+ await peer.getByRole('combobox',{name:'表示モード',exact:true}).first().selectOption('professional');
+ await page.waitForFunction(()=>document.documentElement.dataset.experience==='professional');
+ await peer.close();await setExperience('beginner');
+ await page.reload();await wait();assert.equal(await experienceSelect().inputValue(),'beginner');
+ await page.getByLabel('データモード').selectOption('real');await wait();
+ assert.equal(await experienceSelect().inputValue(),'beginner');
+ await page.getByLabel('データモード').selectOption('demo');await wait();
+ assert.equal(await experienceSelect().inputValue(),'beginner');
+ await setExperience('standard');
  await page.getByRole('button',{name:'メニューを開く'}).click();await page.locator('.nav-link[href="#settings"]').click();await wait();assert.equal(new URL(page.url()).hash,'#settings');await page.locator('.sidebar.open').waitFor({state:'detached'});
  await shot('mobile-settings');
  await page.getByLabel('データモード').selectOption('real');await wait();await nav('global');assert.equal(await page.locator('.story').count(),1);assert(!(await page.locator('body').innerText()).includes('DEMO DATA'));
  await page.route('**/api/sync/bbc',route=>route.fulfill({status:502,contentType:'application/json',body:JSON.stringify({detail:'テスト用の外部取得失敗'})}));
  await page.getByRole('button',{name:'BBCを取得',exact:true}).click();await wait();assert((await page.getByRole('alert').innerText()).includes('外部取得失敗'));
+ for(const value of ['beginner','professional','standard']){
+  await setExperience(value);
+  assert((await page.getByRole('alert').innerText()).includes('外部取得失敗'));
+ }
+ // A local key form is tested with an explicit fake and browser-side metadata mocks.
+ // No real key or external inference request is sent by this scenario.
+ const fakeKey='gsk_test_only_never_real_00000000000000000000';
+ let credential={configured:true,source:'environment',persistence:'process',applies_to:'real',connection_verified:false};
+ let saves=0,clears=0;
+ await page.route('**/api/credentials/groq',async route=>{
+  if(route.request().method()==='POST'){
+   assert.deepEqual(route.request().postDataJSON(),{api_key:fakeKey});saves++;
+   credential={...credential,source:'session'};
+  }
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(credential)});
+ });
+ await page.route('**/api/credentials/groq/clear',async route=>{
+  clears++;credential={...credential,source:'environment'};
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(credential)});
+ });
+ await nav('settings');
+ const keyInput=page.getByLabel('新しいGroq APIキー',{exact:true});
+ assert.equal(await keyInput.getAttribute('type'),'password');await keyInput.fill(fakeKey);
+ await page.getByRole('button',{name:'この起動中だけ設定',exact:true}).click();await wait();
+ await keyInput.waitFor();assert.equal(await keyInput.inputValue(),'');assert.equal(saves,1);
+ const storedValues=await page.evaluate(()=>[...Object.values(localStorage),...Object.values(sessionStorage)]);
+ assert(storedValues.every(value=>!value.includes('gsk_test_only_never_real_')));
+ await page.reload();await wait();
+ await page.getByRole('button',{name:'一時設定を解除',exact:true}).click();await wait();
+ assert.equal(clears,1);assert.equal(credential.source,'environment');
+ await page.unroute('**/api/credentials/groq');await page.unroute('**/api/credentials/groq/clear');
+ // Invalid preferences and blocked preference storage must not prevent startup.
+ for(const storageCase of ['unsupported','preference-blocked','all-blocked']){
+  const blocked=storageCase!=='unsupported';
+  const isolated=await browser.newContext({viewport:{width:390,height:1000}});
+  await isolated.addInitScript(({blocked,all})=>{
+   if(blocked){
+    const get=Storage.prototype.getItem,set=Storage.prototype.setItem;
+    Storage.prototype.getItem=function(key){if(all||key==='ni-experience')throw new DOMException('Test storage blocked','SecurityError');return get.call(this,key)};
+    Storage.prototype.setItem=function(key,value){if(all||key==='ni-experience')throw new DOMException('Test storage blocked','SecurityError');return set.call(this,key,value)};
+   }else localStorage.setItem('ni-experience','unsupported-test-value');
+  },{blocked,all:storageCase==='all-blocked'});
+  const fallback=await isolated.newPage();fallback.on('pageerror',e=>errors.push(e.message));
+  await fallback.goto(base+'/#settings');await fallback.locator('.content[aria-busy="false"]').waitFor();
+  const select=fallback.getByRole('combobox',{name:'表示モード',exact:true}).first();
+  assert.equal(await select.inputValue(),'standard');await select.selectOption('professional');
+  await fallback.waitForFunction(()=>document.documentElement.dataset.experience==='professional');
+  await assertFits(storageCase+' fallback at 390',fallback);
+  if(storageCase==='all-blocked')await fallback.screenshot({path:path.join(root,'artifacts/mobile-professional-storage-blocked.png'),fullPage:true});
+  if(blocked){
+   await fallback.getByText('このブラウザでは表示設定を保存できません。',{exact:false}).waitFor();
+   await fallback.reload();await fallback.locator('.content[aria-busy="false"]').waitFor();
+   assert.equal(await select.inputValue(),'standard');
+   if(storageCase==='all-blocked'){
+    await fallback.getByLabel('データモード').selectOption('demo');
+    await fallback.getByRole('alert').waitFor();
+    assert.equal(await fallback.getByLabel('データモード').inputValue(),'real');
+   }
+  }
+  await isolated.close();
+ }
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:13,scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics'],consoleErrors:errors},null,2));
- console.log('PASS: 13 screens at 1440px/390px; input, watch, local training, adoption, prediction, pending results, history, learning, timeline, failure states.');
+ fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:13,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage'],consoleErrors:errors},null,2));
+ console.log('PASS: 13 screens at 1440px/390px; 3 experiences, persisted display preference, preserved analysis, input, watch, local training, adoption, prediction, pending results and failure states.');
 })().catch(async e=>{console.error(e);if(browser){const p=browser.contexts()[0]?.pages()[0];if(p){console.error('URL',p.url());await p.screenshot({path:path.join(root,'artifacts/failure.png')});fs.writeFileSync(path.join(root,'artifacts/failure.html'),await p.content())}}process.exitCode=1}).finally(async()=>{try{if(browser)await browser.close()}finally{await stopServer()}});

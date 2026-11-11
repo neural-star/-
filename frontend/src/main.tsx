@@ -1,3 +1,4 @@
+import { ExperienceProvider, ExperienceSwitcher, useExperience } from "./experience";
 import { useWorkspace } from "./use-workspace";
 import type { News, Stock, LocalAnalysis } from "./contracts";
 import type { ScreenContext } from "./screen-context";
@@ -52,7 +53,16 @@ const NAV = [
   ["settings", "設定", Settings],
 ] as const;
 
+const BEGINNER_NAV_LABELS: Record<string, string> = {
+  dashboard: "ホーム",
+  global: "ニュースを探す",
+  summary: "今日のニュース",
+  watch: "気になるもの",
+  settings: "設定",
+};
+
 function App() {
+  const { experience } = useExperience();
   const {
     route,
     state,
@@ -113,6 +123,21 @@ function App() {
     stocks: Stock[] = state.stocks,
     confirmed = stocks.filter((s) => s.status === "confirmed"),
     current = route.split("/")[0];
+  const beginnerHeadings: Record<string, string> = {
+    dashboard: "ニュースから始めよう",
+    global: "ニュースを探す",
+    summary: "今日のニュースを知る",
+    watch: "気になるニュースと銘柄",
+    local: "ニュースの影響を調べる",
+    history: "似たニュースの結果を見る",
+    timeline: "いつ影響が出たかを見る",
+    compare: "予測の結果を確認する",
+    training: "分析モデルを管理する",
+    coverage: "分析する銘柄とデータを準備する",
+    news: "ニュースを読む・調べる",
+    stock: "企業と関連ニュースを見る",
+    settings: "設定",
+  };
   const heading =
     NAV.find((n) => n[0] === current)?.[1] ||
     ({
@@ -150,8 +175,17 @@ function App() {
           <p className="excerpt">{n.body?.slice(0, 160)}</p>
           <div className="actions spaced">
             <Link to={"news/" + n.id}>ニュースを分析</Link>
-            <span className="muted small">発生 {stamp(n.occurred_at)}</span>
+            {experience !== "beginner" && (
+              <span className="muted small">発生 {stamp(n.occurred_at)}</span>
+            )}
           </div>
+          {experience === "professional" && (
+            <div className="story-provenance" aria-label="記事の時点情報">
+              <span>入手 {stamp(n.feature_at || n.observed_at || n.created_at)}</span>
+              <span>記事版 {n.id.slice(0, 12)}</span>
+              <span>{n.provenance_status || "入手根拠未確認"}</span>
+            </div>
+          )}
         </div>
         <button
           className="icon-btn"
@@ -339,28 +373,77 @@ function App() {
             </span>
           </a>
           <nav className="nav">
-            {(
-              [
-                ["ニュース", NAV.slice(0, 5)],
-                ["ローカル AI", NAV.slice(5, 10)],
-                ["ワークスペース", NAV.slice(10)],
-              ] as const
-            ).map(([label, links]) => (
-              <div className="navgroup" key={label}>
-                <div className="nav-label">{label}</div>
-                {links.map(([id, text, Icon]) => (
-                  <a
-                    className="nav-link"
-                    href={"#" + id}
-                    aria-current={current === id ? "page" : undefined}
-                    key={id}
-                  >
-                    <Icon size={16} />
-                    {text}
-                  </a>
-                ))}
-              </div>
-            ))}
+            {experience === "beginner" ? (
+              <>
+                <div className="navgroup">
+                  <div className="nav-label">まずはここから</div>
+                  {NAV.filter(([id]) =>
+                    ["dashboard", "global", "summary", "watch", "settings"].includes(id),
+                  ).map(([id, text, Icon]) => (
+                    <a
+                      className="nav-link"
+                      href={"#" + id}
+                      aria-current={current === id ? "page" : undefined}
+                      key={id}
+                    >
+                      <Icon size={17} />
+                      {BEGINNER_NAV_LABELS[id] || text}
+                    </a>
+                  ))}
+                </div>
+                <details
+                  className="experience-advanced-nav"
+                  key={current}
+                  open={
+                    ["local", "history", "timeline", "compare", "training", "coverage"].includes(
+                      current,
+                    )
+                      ? true
+                      : undefined
+                  }
+                >
+                  <summary>詳しい機能</summary>
+                  {NAV.filter(([id]) =>
+                    ["local", "history", "timeline", "compare", "training", "coverage"].includes(
+                      id,
+                    ),
+                  ).map(([id, text, Icon]) => (
+                    <a
+                      className="nav-link"
+                      href={"#" + id}
+                      aria-current={current === id ? "page" : undefined}
+                      key={id}
+                    >
+                      <Icon size={16} />
+                      {beginnerHeadings[id] || text}
+                    </a>
+                  ))}
+                </details>
+              </>
+            ) : (
+              (
+                [
+                  ["ニュース", NAV.slice(0, 5)],
+                  ["ローカル AI", NAV.slice(5, 10)],
+                  ["ワークスペース", NAV.slice(10)],
+                ] as const
+              ).map(([label, links]) => (
+                <div className="navgroup" key={label}>
+                  <div className="nav-label">{label}</div>
+                  {links.map(([id, text, Icon]) => (
+                    <a
+                      className="nav-link"
+                      href={"#" + id}
+                      aria-current={current === id ? "page" : undefined}
+                      key={id}
+                    >
+                      <Icon size={16} />
+                      {text}
+                    </a>
+                  ))}
+                </div>
+              ))
+            )}
           </nav>
           <div className="sidebar-footer">
             <span className="accent">● ローカル ワークスペース</span>
@@ -383,6 +466,7 @@ function App() {
               <span className="mobile-brand">NEWS INTELLIGENCE</span>
             </div>
             <div className="top-end">
+              <ExperienceSwitcher />
               <label className="top-search">
                 <Search size={15} />
                 <input
@@ -416,8 +500,14 @@ function App() {
                 aria-label="データモード"
                 value={mode}
                 onChange={(e) => {
-                  localStorage.setItem("ni-workspace", e.target.value);
-                  location.reload();
+                  try {
+                    localStorage.setItem("ni-workspace", e.target.value);
+                    location.reload();
+                  } catch {
+                    setError(
+                      "データモードを保存できません。ブラウザの保存設定を確認してください。現在のデータモードを維持します。",
+                    );
+                  }
                 }}
               >
                 <option value="real">実データ</option>
@@ -450,7 +540,13 @@ function App() {
                     ? "01 / MARKET BRIEF"
                     : "RESEARCH / " + current.toUpperCase()}
                 </div>
-                <h1>{current === "dashboard" ? "マーケット・ブリーフ" : heading}</h1>
+                <h1>
+                  {experience === "beginner"
+                    ? beginnerHeadings[current] || heading
+                    : current === "dashboard"
+                      ? "マーケット・ブリーフ"
+                      : heading}
+                </h1>
                 <p>
                   {current === "dashboard"
                     ? "世界の重要ニュースを、波及する銘柄と過去の市場反応から読み解く。"
@@ -467,6 +563,22 @@ function App() {
                 )}
               </div>
             </header>
+            {experience === "professional" && (
+              <div className="professional-workbar" aria-label="調査ワークスペース">
+                <div className="tags">
+                  <Tag>PRO WORKSPACE</Tag>
+                  <span>更新 {stamp(state.asof)}</span>
+                  <span>確認済み {confirmed.length}銘柄</span>
+                  <span>採用モデル {Object.values(state.active).filter(Boolean).length}</span>
+                </div>
+                <div className="actions">
+                  <Link to="history">類似事例</Link>
+                  <Link to="timeline">期間別統計</Link>
+                  <Link to="compare">実績照合</Link>
+                  <Link to="training">モデル診断</Link>
+                </div>
+              </div>
+            )}
             {mode === "demo" && (
               <div className="banner">
                 <Tag tone="gold">DEMO DATA</Tag>
@@ -506,4 +618,8 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <ExperienceProvider>
+    <App />
+  </ExperienceProvider>,
+);

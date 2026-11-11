@@ -1592,3 +1592,314 @@ td code {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
+/* Display preference changes presentation only; data and validation stay shared. */
+.experience-switcher {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.experience-select {
+  background: #172334;
+  border: 1px solid #41536c;
+  border-radius: 7px;
+  color: var(--text);
+  padding: 7px 8px;
+  min-height: 35px;
+  font-size: 12px;
+  max-width: 115px;
+}
+.experience-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.experience-option {
+  display: grid;
+  gap: 9px;
+  text-align: left;
+  padding: 16px;
+  color: var(--text);
+  background: #111d2b;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+}
+.experience-option span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.7;
+}
+.experience-option:hover {
+  border-color: #5d8a92;
+}
+.experience-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #153039;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.experience-option:focus-visible,
+.experience-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.experience-advanced-nav {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 12px;
+}
+.experience-advanced-nav > summary {
+  padding: 9px 11px;
+  min-height: 40px;
+  font-size: 13px;
+}
+.experience-guide {
+  padding: 18px;
+  border: 1px solid #345760;
+  background: linear-gradient(120deg, #163039, #14232f);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.experience-guide h2,
+.experience-guide h3 {
+  margin-bottom: 8px;
+}
+.experience-guide p {
+  color: var(--muted);
+  line-height: 1.8;
+}
+.experience-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+  margin: 16px 0 0;
+}
+.experience-steps .experience-step {
+  background: #101e2a;
+  border: 1px solid #34505d;
+  border-radius: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.experience-step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 9px;
+  border-radius: 50%;
+  background: #245359;
+  color: var(--accent);
+  font-weight: 700;
+}
+.experience-step p {
+  font-size: 13px;
+}
+.experience-details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  background: #101b28;
+}
+.experience-details > summary {
+  font-size: 14px;
+  min-height: 27px;
+}
+.experience-details[open] > summary {
+  margin-bottom: 16px;
+}
+.experience-professional-note,
+.professional-workbar {
+  border: 1px solid #344a61;
+  background: #111d2c;
+  border-radius: 7px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.professional-workbar {
+  margin-bottom: 14px;
+}
+.story-provenance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font: 10px/1.6 var(--mono);
+  color: var(--quiet);
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+html[data-experience="beginner"] {
+  --radius: 16px;
+}
+html[data-experience="beginner"] .sidebar-footer,
+html[data-experience="beginner"] .head > div > .eyebrow {
+  display: none;
+}
+html[data-experience="beginner"] .story {
+  padding: 19px;
+  gap: 14px;
+}
+html[data-experience="beginner"] .story h3 {
+  font-size: 18px;
+  line-height: 1.6;
+}
+html[data-experience="beginner"] .story .excerpt {
+  font-size: 14px;
+  line-height: 1.9;
+}
+html[data-experience="beginner"] .nav-link {
+  min-height: 48px;
+  font-size: 14px;
+}
+html[data-experience="beginner"] .btn {
+  min-height: 44px;
+  padding-inline: 15px;
+  font-size: 13px;
+}
+html[data-experience="beginner"] .panel {
+  padding: 20px;
+}
+html[data-experience="professional"] .layout {
+  grid-template-columns: 205px minmax(0, 1fr);
+}
+html[data-experience="professional"] .view {
+  padding-inline: 22px;
+  padding-top: 18px;
+}
+html[data-experience="professional"] .head {
+  margin-bottom: 12px;
+}
+html[data-experience="professional"] .head h1 {
+  font-size: 28px;
+}
+html[data-experience="professional"] .panel {
+  padding: 12px;
+  border-radius: 8px;
+}
+html[data-experience="professional"] .flow,
+html[data-experience="professional"] .split {
+  gap: 10px;
+}
+html[data-experience="professional"] .story {
+  padding: 10px 12px;
+  border-radius: 7px;
+}
+html[data-experience="professional"] .hero {
+  min-height: 175px;
+}
+html[data-experience="professional"] .hero h2 {
+  font-size: 25px;
+}
+html[data-experience="professional"] th,
+html[data-experience="professional"] td {
+  padding: 6px 8px;
+  font-variant-numeric: tabular-nums;
+}
+html[data-experience="professional"] .nav-link {
+  min-height: 35px;
+}
+@media (max-width: 925px) {
+  html[data-experience="professional"] .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-experience="beginner"] .sidebar .nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-experience="beginner"] .navgroup {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  html[data-experience="beginner"] .nav-label {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 650px) {
+  .experience-switcher > span:first-child {
+    display: none;
+  }
+  .experience-select {
+    min-height: 40px;
+    max-width: 94px;
+    padding: 7px 5px;
+    font-size: 11px;
+  }
+  .experience-options,
+  .experience-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .experience-option,
+  .experience-steps .experience-step {
+    padding: 14px;
+  }
+  html[data-experience="beginner"] .panel,
+  html[data-experience="beginner"] .story {
+    padding: 15px;
+  }
+  html[data-experience="professional"] .view {
+    padding-inline: 13px;
+  }
+  html[data-experience="professional"] .btn,
+  html[data-experience="professional"] .nav-link {
+    min-height: 40px;
+  }
+  .professional-workbar,
+  .experience-professional-note {
+    font-size: 11px;
+    gap: 8px;
+  }
+}
+@media (max-width: 430px) {
+  .top .mobile-brand {
+    display: none !important;
+  }
+  .top .top-end {
+    flex: 1;
+    justify-content: flex-end;
+  }
+}
+
+.experience-unsaved {
+  color: var(--gold);
+  font-size: 10px;
+}
+
+.experience-guide > .notice {
+  display: block;
+}
+.experience-guide > .notice p {
+  margin-top: 8px;
+}
+.experience-details-inline > div,
+.experience-details > .spaced {
+  display: grid;
+  gap: 16px;
+}
+html[data-experience="professional"] .experience-details-inline > div {
+  gap: 10px;
+}
+
+/* Nested diagnostic grids must shrink before their tables scroll horizontally. */
+.experience-details-inline > div,
+.experience-details > .spaced,
+.model-diagnostics .stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.model-diagnostics,
+.model-diagnostics .stack,
+.model-diagnostics .stack > section {
+  min-width: 0;
+  max-width: 100%;
+}

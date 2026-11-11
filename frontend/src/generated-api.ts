@@ -106,6 +106,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/credentials/groq": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read Groq Key */
+    get: operations["read_groq_key_api_credentials_groq_get"];
+    put?: never;
+    /** Configure Groq Key */
+    post: operations["configure_groq_key_api_credentials_groq_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/groq/clear": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Clear Groq Key */
+    post: operations["clear_groq_key_api_credentials_groq_clear_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -748,6 +783,39 @@ export interface components {
     } & {
       [key: string]: unknown;
     };
+    /** GroqKeyIn */
+    GroqKeyIn: {
+      /**
+       * Api Key
+       * Format: password
+       */
+      api_key: string;
+    };
+    /** GroqKeyStatus */
+    GroqKeyStatus: {
+      /** Configured */
+      configured: boolean;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "environment" | "session" | "missing";
+      /**
+       * Persistence
+       * @constant
+       */
+      persistence: "process";
+      /**
+       * Applies To
+       * @constant
+       */
+      applies_to: "real";
+      /**
+       * Connection Verified
+       * @constant
+       */
+      connection_verified: false;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -1316,6 +1384,79 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_groq_key_api_credentials_groq_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroqKeyStatus"];
+        };
+      };
+    };
+  };
+  configure_groq_key_api_credentials_groq_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GroqKeyIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroqKeyStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  clear_groq_key_api_credentials_groq_clear_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroqKeyStatus"];
         };
       };
     };

@@ -1,3 +1,5 @@
+import { BeginnerGuide, ProfessionalNote } from "../experience-guide";
+import { useExperience } from "../experience";
 import { MarketIndices } from "../market-indices";
 import type { ScreenContext } from "../screen-context";
 import { stamp } from "../api";
@@ -8,8 +10,17 @@ export function CoverageView({
   refresh,
   stocks,
 }: Pick<ScreenContext, "state" | "run" | "refresh" | "stocks">) {
+  const { experience } = useExperience();
   return (
     <div className="flow">
+      <BeginnerGuide topic="coverage" />
+      <ProfessionalNote>
+        <strong>データ品質・市場設定</strong>
+        <p>
+          登録銘柄 {stocks.length}件 · 保存価格 {state.price_count}
+          件。銘柄/市場/通貨/ベンチマークの識別と、価格版の利用可能時刻を揃えてください。
+        </p>
+      </ProfessionalNote>
       <Notice>
         SBI証券の取扱いは自動認定しません。実際に確認した出典と日時を記録してください。ベンチマークは同じ市場・取引日の系列を登録します。
       </Notice>
@@ -56,14 +67,22 @@ export function CoverageView({
         />
       </Panel>
       <MarketIndices run={run} editable />
-      <Panel title="銘柄リストを登録・更新">
+      <Panel
+        title={experience === "beginner" ? "1. 会社のリストを取り込む" : "銘柄リストを登録・更新"}
+      >
         <Importer kind="stocks" run={run} done={refresh} />
         <p className="small muted spaced">
           同じsymbolは更新します。対応市場:
           XNYS、XTKS、XHKG、XLON、XPAR、XSES。その他市場は追加実装が必要です。
         </p>
       </Panel>
-      <Panel title="終値・ベンチマークを取り込み">
+      <Panel
+        title={
+          experience === "beginner"
+            ? "2. 会社と市場全体の価格を取り込む"
+            : "終値・ベンチマークを取り込み"
+        }
+      >
         <Importer kind="prices" run={run} done={refresh} />
         <p className="small muted spaced">
           計算には同一条件の調整済み終値（adjusted=true）が必要です。sessionは現地取引日、available_atは終値確定後の利用可能時刻です。株式分割・配当の扱いは出典で確認してください。

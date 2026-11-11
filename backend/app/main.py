@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field
 
 from . import ml, providers, repository, services
 from .classification import annotate_news, resolve_annotation
+from .credential_api import router as credential_router
+from .credentials import get_groq_key
 from .db import all_records, connect, dumps, get, now, put, settings, uid
 from .errors import DomainError, safe_error
 from .logging_config import configure_logging, report_exception
@@ -41,6 +43,7 @@ async def lifespan(app):
 
 app = FastAPI(title="NEWS INTELLIGENCE", version="1.2.0", lifespan=lifespan)
 app.include_router(operations_router)
+app.include_router(credential_router)
 LATEST_NEWS = "rowid IN (SELECT max(rowid) FROM records WHERE kind='news' GROUP BY COALESCE(json_extract(data,'$.article_id'),id))"
 
 
@@ -601,7 +604,7 @@ def dashboard_data(mode, *, legacy=False):
             },
             "price_count": db.execute("SELECT count(*) FROM prices").fetchone()[0],
             "providers": {
-                "groq": bool(os.environ.get("GROQ_API_KEY")),
+                "groq": bool(get_groq_key()),
                 "prices": bool(os.environ.get("ALPHAVANTAGE_API_KEY")),
                 "semantic_configured": bool(os.environ.get("NI_EMBEDDING_MODEL")),
                 "feeds": list(providers.FEEDS),

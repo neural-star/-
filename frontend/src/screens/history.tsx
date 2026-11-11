@@ -1,3 +1,5 @@
+import { BeginnerGuide, ExperienceDetails, ProfessionalNote } from "../experience-guide";
+import { useExperience } from "../experience";
 import type { HistoryResult } from "../contracts";
 import type { ScreenContext } from "../screen-context";
 import { api, stamp, pct } from "../api";
@@ -15,9 +17,21 @@ export function HistoryView({
   ScreenContext,
   "run" | "refresh" | "newsId" | "symbol" | "history" | "setHistory" | "setMessage" | "choose"
 >) {
+  const { experience } = useExperience();
   return (
     <div className="flow">
-      <Panel title="過去事例と実際の株価反応">
+      <BeginnerGuide topic="history" />
+      <ProfessionalNote>
+        <strong>比較条件</strong>
+        <p>
+          同じ銘柄の過去記事と実績を比較します。公表・入手時刻、基準終値、ベンチマークと価格調整方針を確認し、似ているだけで因果効果とは判断しません。
+        </p>
+      </ProfessionalNote>
+      <Panel
+        title={
+          experience === "beginner" ? "似たニュースの後、どう動いた？" : "過去事例と実際の株価反応"
+        }
+      >
         {choose()}
         <div className="actions spaced">
           <Btn
@@ -36,9 +50,15 @@ export function HistoryView({
       {history && (
         <>
           <Panel title="選択ニュースの実際の反応">
-            <p className="small muted">{history.current.schedule.condition}</p>
+            <ExperienceDetails title="値動きの計算条件">
+              <p className="small muted">{history.current.schedule.condition}</p>
+            </ExperienceDetails>
             <Table
-              headers={["期間", "実際のリターン", "市場リターン", "異常リターン", "状態"]}
+              headers={
+                experience === "beginner"
+                  ? ["何営業日後", "会社の値動き", "市場全体の値動き", "市場との差", "状態"]
+                  : ["期間", "実際のリターン", "市場リターン", "異常リターン", "状態"]
+              }
               rows={history.current.outcomes.map((o) => [
                 o.horizon + "営業日",
                 pct(o.raw_return),
@@ -80,7 +100,8 @@ export function HistoryView({
                 <div className="spaced" key={n.id}>
                   <Link to={"news/" + n.id}>{n.title}</Link>
                   <p className="small muted">
-                    {stamp(n.published_at)} · {n.source} · 類似度 {n.similarity.toFixed(3)}
+                    {stamp(n.published_at)} · {n.source}
+                    {experience !== "beginner" && <> · 類似度 {n.similarity.toFixed(3)}</>}
                   </p>
                   <Chart
                     series={[

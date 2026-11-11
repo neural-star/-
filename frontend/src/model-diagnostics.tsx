@@ -1,3 +1,4 @@
+import { useExperience } from "./experience";
 import { Row, stamp } from "./api";
 import { Notice, Table, Tag } from "./components";
 
@@ -16,8 +17,9 @@ const metricsRow = (name: string, metric: Row) => [
 ];
 export function ModelDiagnostics({ report }: { report: Row }) {
   const walk = report.walk_forward;
+  const { experience } = useExperience();
   return (
-    <details className="model-diagnostics spaced">
+    <details className="model-diagnostics spaced" open={experience === "professional" || undefined}>
       <summary>時間順の評価・期間別・カテゴリー別の内訳</summary>
       <div className="stack spaced">
         <Notice>

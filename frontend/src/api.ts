@@ -1,7 +1,15 @@
 // Compatibility boundary for legacy model/operation payloads; new projections use contracts.ts.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = Record<string, any>;
-export const mode = localStorage.getItem("ni-workspace") === "demo" ? "demo" : "real";
+function readWorkspace(): "demo" | "real" {
+  try {
+    return localStorage.getItem("ni-workspace") === "demo" ? "demo" : "real";
+  } catch {
+    // Storage can be unavailable in private or tightly restricted browsers.
+    return "real";
+  }
+}
+export const mode = readWorkspace();
 export async function api<T = Row>(path: string, body?: unknown): Promise<T> {
   const response = await fetch("/api" + path, {
     method: body === undefined ? "GET" : "POST",

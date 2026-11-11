@@ -16,6 +16,7 @@ import httpx
 from defusedxml import ElementTree
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .credentials import get_groq_key
 from .errors import DomainError
 from .schemas import NewsIn
 
@@ -404,9 +405,11 @@ def read_json(client, method, url, **kwargs):
 
 
 def groq(news, stocks):
-    key = os.environ.get("GROQ_API_KEY")
+    key = get_groq_key()
     if not key:
-        raise DomainError("GROQ_API_KEYが未設定です。サーバーの環境変数に設定してください。")
+        raise DomainError(
+            "Groq APIキーが未設定です。設定画面またはサーバーの環境変数で設定してください。"
+        )
     model = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
     schema = {
         "summary": "日本語の概要",

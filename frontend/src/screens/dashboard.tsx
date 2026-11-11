@@ -1,3 +1,5 @@
+import { BeginnerGuide, ExperienceDetails, ProfessionalNote } from "../experience-guide";
+import { useExperience } from "../experience";
 import { CATEGORIES as cats } from "../contracts";
 import { MarketIndices } from "../market-indices";
 import type { ScreenContext } from "../screen-context";
@@ -16,22 +18,40 @@ export function DashboardView({
   ScreenContext,
   "state" | "run" | "refresh" | "news" | "confirmed" | "card" | "categoryCount"
 >) {
+  const { experience } = useExperience();
   return (
     <div className="flow">
-      <div className="quad">
-        {[
-          ["保存ニュース", state.news_count ?? news.length, "配信元と記事版を保持"],
-          ["取扱確認済み", confirmed.length, "SBI確認元・日時を記録"],
-          ["品質確認済み事例", state.learning_count ?? 0, "全期間の実績確定後"],
-          ["採用モデル", Object.values(state.active).filter(Boolean).length, "銘柄別・CPU推論"],
-        ].map(([l, v, n]) => (
-          <div className="panel stat" key={l}>
-            <small>{l}</small>
-            <b>{v}</b>
-            <p>{n}</p>
-          </div>
-        ))}
-      </div>
+      <BeginnerGuide topic="dashboard" />
+      <ExperienceDetails title="データの準備状況">
+        <div className="quad">
+          {[
+            ["保存ニュース", state.news_count ?? news.length, "配信元と記事版を保持"],
+            ["取扱確認済み", confirmed.length, "SBI確認元・日時を記録"],
+            ["品質確認済み事例", state.learning_count ?? 0, "全期間の実績確定後"],
+            ["採用モデル", Object.values(state.active).filter(Boolean).length, "銘柄別・CPU推論"],
+          ].map(([l, v, n]) => (
+            <div className="panel stat" key={l}>
+              <small>{l}</small>
+              <b>{v}</b>
+              <p>{n}</p>
+            </div>
+          ))}
+        </div>
+      </ExperienceDetails>
+      <ProfessionalNote>
+        <strong>リサーチ・コントロール</strong>
+        <p>
+          表示データ時点 {state.asof} · 保存記事 {state.news_count}件 · 品質確認済み{" "}
+          {state.learning_count ?? 0}件 · 使用中モデル{" "}
+          {Object.values(state.active).filter(Boolean).length}件
+        </p>
+        <p>記事版・入手時刻 → 対象市場 → 過去事例 → 期間別評価の順に検証します。</p>
+        <div className="actions spaced">
+          <Link to="timeline">影響期間</Link>
+          <Link to="training">採用ゲート・モデル評価</Link>
+          <Link to="coverage">価格と出典の管理</Link>
+        </div>
+      </ProfessionalNote>
       <div className="split">
         <div className="flow">
           <section className="hero">
@@ -59,7 +79,7 @@ export function DashboardView({
           </div>
           <div className="feed">
             {news.length ? (
-              news.slice(0, 8).map(card)
+              news.slice(0, experience === "beginner" ? 5 : 8).map(card)
             ) : (
               <Empty>
                 実データの取得値はまだありません。

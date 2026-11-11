@@ -1,3 +1,5 @@
+import { GroqKeySettings } from "./groq-key-settings";
+import { ExperienceSettings } from "./experience";
 import { useState } from "react";
 import type { Settings, WorkspaceState } from "./contracts";
 import { api, mode } from "./api";
@@ -17,6 +19,9 @@ export function SettingsView({
   const [saved, setSaved] = useState(false);
   return (
     <div className="flow">
+      <Panel title="使いやすい表示を選ぶ">
+        <ExperienceSettings />
+      </Panel>
       <Panel title="API・ローカルモデルの設定">
         <Table
           headers={["機能", "状態", "サーバー側の設定"]}
@@ -42,8 +47,9 @@ export function SettingsView({
           ]}
         />
         <p className="small muted spaced">
-          キーは画面に入力・表示せず、起動時の環境変数で渡します。変更後はサーバーを再起動してください。ローカルモデルの導入方法と各データソースの利用条件はREADMEを参照してください。
+          Groqキーは下の欄からこの起動中だけ設定できます。起動時の環境変数でも設定できます。ローカルモデルの導入方法と各データソースの利用条件はREADMEを参照してください。
         </p>
+        <GroqKeySettings run={run} refresh={refresh} />
       </Panel>
       <Panel title="再学習の条件">
         <form

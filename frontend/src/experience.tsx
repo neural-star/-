@@ -94,7 +94,7 @@ export function ExperienceSwitcher() {
       >
         {EXPERIENCE_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            表示：{option.label}
           </option>
         ))}
       </select>
@@ -128,7 +128,7 @@ export function ExperienceSettings() {
             onClick={() => setExperience(option.value)}
           >
             <strong>
-              {option.label}
+              表示：{option.label}
               {experience === option.value ? " · 選択中" : ""}
             </strong>
             <span>{option.description}</span>

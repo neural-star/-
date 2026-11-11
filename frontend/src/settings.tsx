@@ -19,7 +19,7 @@ export function SettingsView({
   const [saved, setSaved] = useState(false);
   return (
     <div className="flow">
-      <Panel title="使いやすい表示を選ぶ">
+      <Panel title="表示モード（かんたん・標準・プロ）">
         <ExperienceSettings />
       </Panel>
       <Panel title="API・ローカルモデルの設定">

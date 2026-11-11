@@ -198,3 +198,22 @@ def test_unknown_failure_is_correlated_and_safe(tmp_path, monkeypatch):
     log = json.loads((tmp_path / "logs" / "backend.jsonl").read_text())
     assert log["error_id"] == body["error_id"]
     assert log["request_id"] == dict(sent[0]["headers"])[b"x-request-id"].decode()
+
+
+def test_explicit_proxy_origin_is_exact_and_opt_in(monkeypatch):
+    from backend.app.security import _origin_matches
+
+    origin = "https://example-space-8000.app.github.dev"
+    monkeypatch.delenv("NI_TRUSTED_ORIGIN", raising=False)
+    assert not _origin_matches(origin.encode(), ("127.0.0.1", 8000), "http")
+    monkeypatch.setenv("NI_TRUSTED_ORIGIN", origin)
+    assert _origin_matches(origin.encode(), ("127.0.0.1", 8000), "http")
+    for bad in [
+        origin + "/",
+        origin + ".evil.test",
+        origin + "?x=1",
+        origin + "#x",
+        "http://example-space-8000.app.github.dev",
+        "https://evil.test",
+    ]:
+        assert not _origin_matches(bad.encode(), ("127.0.0.1", 8000), "http")

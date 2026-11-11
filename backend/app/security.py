@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import re
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -53,14 +54,29 @@ def _origin_matches(raw: bytes, host: tuple[str, int], scheme: str) -> bool:
         if not value or any(ord(c) <= 32 or ord(c) >= 127 for c in value):
             return False
         parsed = urlsplit(value)
-        if parsed.scheme not in ("http", "https") or parsed.scheme != scheme:
+        if parsed.scheme not in ("http", "https"):
             return False
         if parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:
             return False
         # Empty query/fragment delimiters are invalid too.
         if "?" in value or "#" in value:
             return False
-        return parse_host(parsed.netloc.encode("ascii"), parsed.scheme) == host
+        trusted = os.environ.get("NI_TRUSTED_ORIGIN", "")
+        # Explicit single HTTPS origin for an authenticated forwarding proxy.
+        # The raw Host and loopback-peer guards still run independently.
+        if (
+            trusted
+            and value == trusted
+            and parsed.scheme == "https"
+            and parsed.hostname
+            and parsed.netloc == parsed.hostname
+            and parsed.port is None
+        ):
+            return True
+        return (
+            parsed.scheme == scheme
+            and parse_host(parsed.netloc.encode("ascii"), parsed.scheme) == host
+        )
     except (ValueError, PermissionError, UnicodeError):
         return False
 

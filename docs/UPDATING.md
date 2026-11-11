@@ -44,3 +44,13 @@ Gitから新しいコードを取る処理は自動実行しません。利用�
 ## まだ古い場合に確認するもの
 
 Codespaces内での `git status --short --branch`、`git log -1 --oneline`、セットアップと起動の最後のエラーメッセージを確認します。起動したターミナルと、ブラウザーのURLが指すCodespaceが一致するかも確認してください。APIキーや環境変数の値を出力・共有する必要はありません。
+
+## Codespacesで同一オリジンのエラーになる場合
+
+認証付きの転送URLのHTTPS Originと、転送先localhostのHTTP Originは異なります。利用する転送URLのオリジンだけを `NI_TRUSTED_ORIGIN` に明示指定して起動できます（末尾スラッシュ、パス、ワイルドカードは禁止）。例:
+
+```bash
+NI_TRUSTED_ORIGIN="https://YOUR-CODESPACE-8000.app.github.dev" bash scripts/dev.sh
+```
+
+実際のアドレスバーにあるオリジンへ置き換えてください。この指定でも接続元・Host・cross-site検査は維持されます。ポートはprivateのまま使用し、外部公開しないでください。

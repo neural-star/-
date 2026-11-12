@@ -53,7 +53,11 @@ class _PrivateRotatingHandler(RotatingFileHandler):
         flags |= getattr(os, "O_NOFOLLOW", 0)
         descriptor = os.open(self.baseFilename, flags, 0o600)
         try:
-            os.fchmod(descriptor, 0o600)
+            # POSIX descriptor permissions do not exist on Windows. There the
+            # log inherits the user's data directory ACL; chmod is not an ACL.
+            fchmod = getattr(os, "fchmod", None)
+            if fchmod is not None:
+                fchmod(descriptor, 0o600)
             return os.fdopen(descriptor, self.mode, encoding=self.encoding)
         except BaseException:
             os.close(descriptor)

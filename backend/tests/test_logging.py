@@ -125,3 +125,22 @@ def test_log_symlink_destination_is_rejected(tmp_path, monkeypatch):
     assert logs.configure_logging()["status"] == "error"
     logs.report_exception(ValueError("SECRET"), "job.failed")
     assert target.read_text() == "untouched"
+
+
+def test_log_open_and_rotation_without_posix_fchmod(tmp_path, monkeypatch):
+    from backend.app import logging_config
+
+    monkeypatch.delattr(logging_config.os, "fchmod", raising=False)
+    path = tmp_path / "windows-simulation.jsonl"
+    handler = logging_config._PrivateRotatingHandler(
+        path, maxBytes=30, backupCount=1, encoding="utf-8"
+    )
+    try:
+        import logging
+
+        for _ in range(3):
+            handler.emit(logging.LogRecord("test", logging.INFO, "", 0, "safe message", (), None))
+        assert path.read_text().strip() == "safe message"
+        assert path.with_suffix(".jsonl.1").exists()
+    finally:
+        handler.close()

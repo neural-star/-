@@ -6,7 +6,13 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, SecretStr
 
 from . import providers
-from .credentials import clear_session_groq_key, groq_key_status, set_groq_key
+from .credentials import (
+    clear_session_groq_key,
+    groq_key_status,
+    groq_model_status,
+    set_groq_key,
+    set_groq_model,
+)
 
 router = APIRouter(prefix="/api/credentials", tags=["Local credentials"])
 
@@ -57,3 +63,41 @@ def clear_groq_key(response: Response):
 def check_groq_key(response: Response):
     no_store(response)
     return providers.check_groq_connection()
+
+
+class GroqModelIn(BaseModel):
+    model: str
+
+
+class GroqModelStatus(BaseModel):
+    model: str
+    source: Literal["session", "environment", "default"]
+    persistence: Literal["process"]
+
+
+class GroqModelList(BaseModel):
+    models: list[str]
+
+
+@router.get("/groq/model", response_model=GroqModelStatus)
+def read_model(response: Response):
+    no_store(response)
+    return groq_model_status()
+
+
+@router.post("/groq/model", response_model=GroqModelStatus)
+def configure_model(item: GroqModelIn, response: Response):
+    no_store(response)
+    return set_groq_model(item.model)
+
+
+@router.post("/groq/model/clear", response_model=GroqModelStatus)
+def clear_model(response: Response):
+    no_store(response)
+    return set_groq_model(None)
+
+
+@router.post("/groq/models", response_model=GroqModelList)
+def available_models(response: Response):
+    no_store(response)
+    return {"models": providers.list_groq_models()}

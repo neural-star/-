@@ -17,7 +17,7 @@ from defusedxml import ElementTree
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .classification import related
-from .credentials import get_groq_key
+from .credentials import get_groq_key, get_groq_model
 from .errors import DomainError
 from .schemas import NewsIn
 
@@ -474,23 +474,37 @@ def _groq_request(method, path, **kwargs):
         raise _groq_failure(error) from error
 
 
-def check_groq_connection():
-    """Explicit metadata-only check: no article or inference request is sent."""
+def list_groq_models():
+    """Metadata only, independent of the currently selected model's availability."""
     data = _groq_request("GET", "models")
-    model = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
     if not isinstance(data, dict) or not isinstance(data.get("data"), list):
         raise DomainError(
-            "Groqのモデル一覧を確認できませんでした。時間をおいて再試行してください。",
+            "Groqのモデル一覧を確認できませんでした。",
             code="groq_invalid_response",
             status_code=502,
         )
-    available = any(
-        isinstance(item, dict) and item.get("id") == model and item.get("active") is not False
-        for item in data["data"]
+    from .credentials import _MODEL_FORMAT
+
+    return sorted(
+        {
+            item["id"]
+            for item in data["data"][:2000]
+            if isinstance(item, dict)
+            and isinstance(item.get("id"), str)
+            and _MODEL_FORMAT.fullmatch(item["id"])
+            and item.get("active") is not False
+        }
     )
+
+
+def check_groq_connection():
+    """Explicit metadata-only check: no article or inference request is sent."""
+    models = list_groq_models()
+    model = get_groq_model()
+    available = model in models
     if not available:
         raise DomainError(
-            "Groqへの接続は成功しましたが、設定されたモデルが見つからないか無効です。GROQ_MODELを利用可能なモデルに変更して再起動してください。",
+            "Groqへの接続は成功しましたが、設定されたモデルが見つからないか無効です。設定画面でモデル一覧を取得し、利用可能なモデルを選択してください。",
             code="groq_model_unavailable",
             status_code=502,
         )
@@ -504,7 +518,7 @@ def check_groq_connection():
 
 
 def groq(news, stocks):
-    model = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+    model = get_groq_model()
     schema = {
         "summary": "日本語の概要",
         "facts": [

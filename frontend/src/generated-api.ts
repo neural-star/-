@@ -158,6 +158,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/credentials/groq/model": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read Model */
+    get: operations["read_model_api_credentials_groq_model_get"];
+    put?: never;
+    /** Configure Model */
+    post: operations["configure_model_api_credentials_groq_model_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/groq/model/clear": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Clear Model */
+    post: operations["clear_model_api_credentials_groq_model_clear_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/credentials/groq/models": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Available Models */
+    post: operations["available_models_api_credentials_groq_models_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -855,6 +907,31 @@ export interface components {
        */
       connection_verified: false;
     };
+    /** GroqModelIn */
+    GroqModelIn: {
+      /** Model */
+      model: string;
+    };
+    /** GroqModelList */
+    GroqModelList: {
+      /** Models */
+      models: string[];
+    };
+    /** GroqModelStatus */
+    GroqModelStatus: {
+      /** Model */
+      model: string;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "session" | "environment" | "default";
+      /**
+       * Persistence
+       * @constant
+       */
+      persistence: "process";
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -1516,6 +1593,99 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GroqConnectionStatus"];
+        };
+      };
+    };
+  };
+  read_model_api_credentials_groq_model_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroqModelStatus"];
+        };
+      };
+    };
+  };
+  configure_model_api_credentials_groq_model_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GroqModelIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroqModelStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  clear_model_api_credentials_groq_model_clear_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroqModelStatus"];
+        };
+      };
+    };
+  };
+  available_models_api_credentials_groq_models_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroqModelList"];
         };
       };
     };

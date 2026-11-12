@@ -1,3 +1,4 @@
+import { GroqModelSettings } from "./groq-model-settings";
 import { useEffect, useState } from "react";
 import type { components } from "./generated-api";
 import { api, stamp } from "./api";
@@ -73,6 +74,7 @@ export function GroqKeySettings({ run, refresh }: { run: Run; refresh: () => Pro
             setMessage(
               "この起動中だけ設定しました。設定操作ではGroqへの接続・分析は行っていません。",
             );
+            setReload((value) => value + 1);
             await refresh();
           }).finally(() => setPending(false));
         }}
@@ -119,6 +121,7 @@ export function GroqKeySettings({ run, refresh }: { run: Run; refresh: () => Pro
                 setMessage(
                   "一時設定を解除しました。起動時の環境変数がある場合は、そのキーに戻ります。",
                 );
+                setReload((value) => value + 1);
                 await refresh();
               }).finally(() => setPending(false));
             }}
@@ -132,6 +135,15 @@ export function GroqKeySettings({ run, refresh }: { run: Run; refresh: () => Pro
           {message}
         </p>
       )}
+      <GroqModelSettings
+        run={run}
+        keyConfigured={!!status?.configured}
+        revision={reload}
+        onChange={() => {
+          setCheck(null);
+          setCheckError("");
+        }}
+      />
       <div className="connection-check spaced">
         <h3>Groqへの接続を確認</h3>
         <p className="small muted spaced">

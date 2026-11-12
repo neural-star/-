@@ -76,3 +76,36 @@ def clear_session_groq_key() -> GroqKeyStatus:
     with _lock:
         _session_key = None
         return groq_key_status()
+
+
+_session_model: str | None = None
+_MODEL_FORMAT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,199}\Z", re.ASCII)
+
+
+def get_groq_model() -> str:
+    with _lock:
+        return _session_model or os.environ.get("GROQ_MODEL") or "llama-3.3-70b-versatile"
+
+
+def groq_model_status() -> dict:
+    with _lock:
+        return {
+            "model": get_groq_model(),
+            "source": "session"
+            if _session_model
+            else "environment"
+            if os.environ.get("GROQ_MODEL")
+            else "default",
+            "persistence": "process",
+        }
+
+
+def set_groq_model(value: str | None) -> dict:
+    if value is not None and _MODEL_FORMAT.fullmatch(value) is None:
+        raise DomainError(
+            "モデルIDを空白なしの有効な形式で入力してください。", code="invalid_groq_model"
+        )
+    global _session_model
+    with _lock:
+        _session_model = value
+        return groq_model_status()

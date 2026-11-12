@@ -222,6 +222,26 @@ let browser;
  await page.getByRole('button',{name:'Groq接続を確認',exact:true}).click();await wait();
  await page.getByText('接続を確認しました：test-model',{exact:false}).waitFor();
  assert.equal(connectionChecks,2);
+ // The unavailable current model must not prevent selecting a replacement.
+ let modelListing=0;
+ await page.route('**/api/credentials/groq/models',async route=>{
+  modelListing++;
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({models:['test-chat-model','org/other-chat-model']})});
+ });
+ await page.getByRole('button',{name:'モデル一覧を取得',exact:true}).click();await wait();
+ assert.equal(modelListing,1);
+ await page.getByRole('combobox',{name:'利用可能なGroqモデル',exact:true}).selectOption('test-chat-model');
+ await page.getByRole('button',{name:'モデルを適用',exact:true}).click();await wait();
+ assert.equal((await(await context.request.get(base+'/api/credentials/groq/model')).json()).model,'test-chat-model');
+ assert.equal(await page.getByText('接続を確認しました：test-model',{exact:false}).count(),0);
+ await page.reload();await wait();
+ assert.equal(await page.getByRole('textbox',{name:'GroqモデルID',exact:true}).inputValue(),'test-chat-model');
+ await page.getByRole('textbox',{name:'GroqモデルID',exact:true}).fill('org/other-chat-model');
+ await page.getByRole('button',{name:'モデルを適用',exact:true}).click();await wait();
+ assert.equal((await(await context.request.get(base+'/api/credentials/groq/model')).json()).model,'org/other-chat-model');
+ await page.getByRole('button',{name:'起動時のモデルに戻す',exact:true}).click();await wait();
+ assert.equal((await(await context.request.get(base+'/api/credentials/groq/model')).json()).source,'default');
+ await page.unroute('**/api/credentials/groq/models');
  await page.unroute('**/api/credentials/groq/check');
  await page.unroute('**/api/credentials/groq');await page.unroute('**/api/credentials/groq/clear');
  // Groq analysis: explicit fake result, retry, duplicate prevention and candidate hand-off.
@@ -319,6 +339,6 @@ let browser;
   await isolated.close();
  }
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:14,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage','Groq metadata connection success and authentication failure','Groq retry and pending duplicate protection with fake results','related hypothesis candidate hand-off','searchable bundled Docs and read-only OpenAPI','HTML gateway error guidance','workspace change discards stale article URL'],consoleErrors:errors},null,2));
+ fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:14,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage','Groq metadata connection success and authentication failure','Groq retry and pending duplicate protection with fake results','related hypothesis candidate hand-off','searchable bundled Docs and read-only OpenAPI','Groq model listing selection manual ID and reset without restart','HTML gateway error guidance','workspace change discards stale article URL'],consoleErrors:errors},null,2));
  console.log('PASS: 14 screens at 1440px/390px; 3 experiences, persisted display preference, preserved analysis, input, watch, local training, adoption, prediction, pending results and failure states.');
 })().catch(async e=>{console.error(e);if(browser){const p=browser.contexts()[0]?.pages()[0];if(p){console.error('URL',p.url());await p.screenshot({path:path.join(root,'artifacts/failure.png')});fs.writeFileSync(path.join(root,'artifacts/failure.html'),await p.content())}}process.exitCode=1}).finally(async()=>{try{if(browser)await browser.close()}finally{await stopServer()}});

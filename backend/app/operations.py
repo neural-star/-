@@ -455,7 +455,7 @@ def backups(mode):
         return result
     for path in sorted(directory.glob(f"{mode}-*.json"), reverse=True)[:200]:
         try:
-            manifest = json.loads(path.read_text())
+            manifest = json.loads(path.read_text(encoding="utf-8"))
             if (
                 _BACKUP_ID.fullmatch(manifest["id"])
                 and manifest["workspace"] == mode
@@ -474,7 +474,7 @@ def verify_backup(id, mode):
     directory = data_root() / "backups"
     path = directory / f"{id}.sqlite"
     try:
-        manifest = json.loads((directory / f"{id}.json").read_text())
+        manifest = json.loads((directory / f"{id}.json").read_text(encoding="utf-8"))
         if manifest["id"] != id or manifest["workspace"] != mode or path.is_symlink():
             raise ValueError("manifest mismatch")
         if manifest["bytes"] != path.stat().st_size or manifest["sha256"] != checksum(path):
@@ -511,7 +511,7 @@ def restore_backup(id, mode="real"):
         temporary = data_root() / f".restore-{uid()}.sqlite"
         try:
             shutil.copyfile(source, temporary)
-            with temporary.open("rb") as f:
+            with temporary.open("r+b") as f:
                 os.fsync(f.fileno())
             if integrity_check(temporary)["status"] != "ok":
                 raise ValueError("復元用ファイルの整合性を確認できません")

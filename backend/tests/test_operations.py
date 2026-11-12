@@ -552,3 +552,18 @@ def test_backup_verify_restore_close_all_sqlite_connections(client, monkeypatch)
     ops.verify_backup(backup["id"], "real")
     ops.restore_backup(backup["id"])
     assert len(opened) >= 4 and all(c.was_closed for c in opened)
+
+
+def test_restore_sync_uses_writable_descriptor(client, monkeypatch):
+    import os
+
+    original = os.fsync
+
+    def writable_sync(fd):
+        # Windows _commit rejects read-only descriptors. Detect this on Linux too.
+        os.write(fd, b"")
+        return original(fd)
+
+    backup = ops.create_backup("real")
+    monkeypatch.setattr(os, "fsync", writable_sync)
+    assert ops.restore_backup(backup["id"])["status"] == "restored"

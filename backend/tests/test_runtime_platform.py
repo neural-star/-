@@ -1,5 +1,7 @@
 """Run natively on Linux and Windows; no fake replacement for the OS lock."""
 
+import ipaddress
+import socket
 import subprocess
 import sys
 
@@ -38,7 +40,15 @@ def test_native_application_lifespan_logs_db_and_scheduler(tmp_path, monkeypatch
     monkeypatch.setenv("NI_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("NI_TRUSTED_ORIGIN", raising=False)
     # Startup and shutdown must not require credentials or make network calls.
-    monkeypatch.setattr("socket.socket.connect", lambda *args: pytest.fail("network forbidden"))
+    original_connect = socket.socket.connect
+
+    def local_only(sock, address):
+        # Windows asyncio creates its wakeup socket using a loopback connection.
+        if isinstance(address, tuple) and ipaddress.ip_address(address[0]).is_loopback:
+            return original_connect(sock, address)
+        pytest.fail("external network forbidden")
+
+    monkeypatch.setattr(socket.socket, "connect", local_only)
     with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)) as client:
         assert client.get("/api/health").status_code == 200
         assert client.get("/api/dashboard").status_code == 200

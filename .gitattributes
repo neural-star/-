@@ -1,0 +1,2 @@
+# Bash scripts must remain executable with Git's Windows checkout settings.
+*.sh text eol=lf

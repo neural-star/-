@@ -14,7 +14,32 @@
 
 ## 最初の起動
 
-前提: [uv](https://docs.astral.sh/uv/getting-started/installation/)、Python **3.12（uvが必要に応じて導入）**、Node.js **24以降（推奨・検証: 24.22.1）または22.13以降の22系**、npm、インターネット接続。WindowsはWSL2またはmacOS/Linux相当のBash環境を使用してください。CUDA/GPUは不要です。
+前提: [uv](https://docs.astral.sh/uv/getting-started/installation/)、Python **3.12（uvが必要に応じて導入）**、Node.js **24以降（推奨・検証: 24.22.1）または22.13以降の22系**、npm、インターネット接続。Windowsでは下記のPowerShell手順、またはWSL2を使用してください。CUDA/GPUは不要です。
+
+### Windows（PowerShell）
+
+`/path/to/checkout` は実際のリポジトリ保存先に置き換える説明用のパスです。既にそのフォルダーを開いている場合、cdは不要です。`Get-ChildItem` でREADME.md、pyproject.toml、frontendが見えることを確認してください。
+
+```powershell
+# 初回のみ。uvとNode.jsが未導入の場合に実行し、ターミナルを開き直します。
+winget install --id astral-sh.uv -e
+winget install --id OpenJS.NodeJS.LTS -e
+```
+
+リポジトリのフォルダーで以下を実行します。各コマンドが成功したことを確認して次へ進んでください。PowerShellではbashスクリプトを使いません。
+
+```powershell
+uv sync --locked
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+uv run --locked --no-sync python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --no-access-log
+```
+
+`http://127.0.0.1:8000` を開きます。停止はCtrl+C。ソース更新後もビルドを実行してから起動してください。Linux/WSLとWindowsの仮想環境は共有せず、別々のチェックアウトを使用してください。
+
+Bashで `set: pipefail: invalid option name` が出る場合、CRLF改行の混入が考えられます。リポジトリは `.gitattributes` でシェルスクリプトをLFに固定しています。既存のファイルやBash環境に問題がある場合も、上記のPowerShell手順ならシェルスクリプトを経由せず起動できます。
+
+### macOS / Linux / WSL2
 
 ```bash
 cd /path/to/checkout

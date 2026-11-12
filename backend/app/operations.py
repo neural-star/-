@@ -5,6 +5,7 @@ restore CLI; arbitrary third-party SQLite clients must also be stopped to restor
 """
 
 import asyncio
+import errno
 import hashlib
 import json
 import os
@@ -56,21 +57,44 @@ def workspace(value):
 @contextmanager
 def runtime_lock():
     """Exclusive advisory lock, held for the life of a serving process or restore."""
-    try:
-        import fcntl
-    except ImportError as e:
-        raise RuntimeError("実行・復元ロックにはLinux / macOS / WindowsのWSL2環境が必要です") from e
-    with (data_root() / ".runtime.lock").open("a+") as handle:
+    with (data_root() / ".runtime.lock").open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+
+            # Lock the same first byte on every acquisition, including legacy
+            # empty lock files. Never truncate or unlink a live lock file.
+            if handle.seek(0, os.SEEK_END) == 0:
+                handle.write(b"\0")
+                handle.flush()
+
+            def acquire():
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+
+            def release():
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            def acquire():
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+            def release():
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
         try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as e:
+            acquire()
+        except OSError as error:
+            if error.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise
             raise RuntimeError(
                 "アプリが起動中です。停止後に実行してください（二重起動・稼働中の復元は禁止）。"
-            ) from e
+            ) from error
         try:
             yield
         finally:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            release()
 
 
 class JobSettings(BaseModel):

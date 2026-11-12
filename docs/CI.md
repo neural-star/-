@@ -65,3 +65,7 @@ uv run --locked --no-sync pip-audit --requirement /tmp/ni-production.txt --requi
 ```
 
 結果0件は照会時点の既知の脆弱性データベースに対する結果であり、未知の脆弱性や設定不備の不存在を保証しません。監査サービスへの接続失敗を検出0件として扱わず、失敗理由を記録して再実行してください。
+
+## Windowsネイティブ実行
+
+`windows-runtime` はWindows runnerのPowerShellでuv固定依存の導入、npm.cmdによる画面ビルドを行います。アプリのlifespan（ログ、SQLite、scheduler）の起動・終了、別Pythonプロセスとの排他、ロックの解放、ログ回転、バックアップ/復元をテストし、集約チェックの必須条件に含めます。POSIXのパーミッション検査だけはWindowsでは適用せず、Windows ACLを設定したとは主張しません。

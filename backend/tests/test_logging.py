@@ -74,8 +74,9 @@ def test_rotation_permissions_and_repeated_configuration(log_root):
         logs.report_exception(RuntimeError("not written"), "job.failed")
     paths = list((log_root / "logs").glob("backend.jsonl*"))
     assert len(paths) == logs.BACKUP_COUNT + 1
-    assert all(path.stat().st_mode & 0o777 == 0o600 for path in paths)
-    assert (log_root / "logs").stat().st_mode & 0o777 == 0o700
+    if os.name != "nt":
+        assert all(path.stat().st_mode & 0o777 == 0o600 for path in paths)
+        assert (log_root / "logs").stat().st_mode & 0o777 == 0o700
     for _ in range(3):
         assert logs.configure_logging()["status"] == "ready"
     assert (

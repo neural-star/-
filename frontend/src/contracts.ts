@@ -66,6 +66,9 @@ export interface FactEvidence {
   end: number | null;
 }
 export interface GroqAnalysis {
+  stock_universe_count?: number;
+  stock_candidate_count?: number;
+  stock_candidates_limited?: boolean;
   source?: string;
   published_at?: string;
   model?: string;
@@ -260,10 +263,13 @@ export interface TimelineResult {
   cluster_rule?: string;
 }
 export interface NewsDetail extends News {
+  classification?: {
+    symbol_evidence?: { symbol: string; reason: string }[];
+  };
   revisions: News[];
   related: string[];
   groq: GroqAnalysis | null;
-  groq_error: { message: string } | null;
+  groq_error: { message: string; code?: string; at?: string } | null;
 }
 export interface StockDetail extends Stock {
   prices: (PriceObservation & { adjusted: boolean })[];

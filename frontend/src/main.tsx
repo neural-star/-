@@ -2,6 +2,7 @@ import { ExperienceProvider, ExperienceSwitcher, useExperience } from "./experie
 import { useWorkspace } from "./use-workspace";
 import type { News, Stock, LocalAnalysis } from "./contracts";
 import type { ScreenContext } from "./screen-context";
+import { DocsView } from "./screens/docs";
 import { DashboardView } from "./screens/dashboard";
 import { InputView } from "./screens/input";
 import { GlobalView } from "./screens/global";
@@ -29,13 +30,14 @@ import {
   Layers,
   ChartColumn,
   Settings,
+  BookOpen,
   Menu,
   Bell,
   Plus,
   Search,
   TrendingUp,
 } from "lucide-react";
-import { api, mode, Row, stamp, pct, direction, go } from "./api";
+import { api, mode, changeWorkspace, Row, stamp, pct, direction, go } from "./api";
 import { Empty, Notice, Btn, Link, Tag, Table, Chart } from "./components";
 import { SettingsView } from "./settings";
 import "./style.css";
@@ -51,6 +53,7 @@ const NAV = [
   ["training", "学習とモデル", Layers],
   ["coverage", "対象市場", ChartColumn],
   ["settings", "設定", Settings],
+  ["docs", "Docs・使い方", BookOpen],
 ] as const;
 
 const BEGINNER_NAV_LABELS: Record<string, string> = {
@@ -59,6 +62,7 @@ const BEGINNER_NAV_LABELS: Record<string, string> = {
   summary: "今日のニュース",
   watch: "気になるもの",
   settings: "設定",
+  docs: "Docs・使い方",
 };
 
 function App() {
@@ -335,6 +339,7 @@ function App() {
   };
   const screens: Record<string, ReactNode> = {
     dashboard: <DashboardView {...screenProps} />,
+    docs: <DocsView state={state} />,
     input: <InputView {...screenProps} />,
     global: <GlobalView {...screenProps} />,
     news: <NewsView {...screenProps} />,
@@ -348,7 +353,17 @@ function App() {
     stock: <StockView {...screenProps} />,
     watch: <WatchView {...screenProps} />,
   };
-  const content = screens[current] ?? <SettingsView state={state} run={run} refresh={refresh} />;
+  const content =
+    current === "settings" ? (
+      <SettingsView state={state} run={run} refresh={refresh} />
+    ) : (
+      (screens[current] ?? (
+        <Empty>
+          このページは見つかりません。<Link to="dashboard">ホームへ戻る</Link>
+          <Link to="docs">使い方を確認</Link>
+        </Empty>
+      ))
+    );
   return (
     <>
       <a
@@ -378,7 +393,7 @@ function App() {
                 <div className="navgroup">
                   <div className="nav-label">まずはここから</div>
                   {NAV.filter(([id]) =>
-                    ["dashboard", "global", "summary", "watch", "settings"].includes(id),
+                    ["dashboard", "global", "summary", "watch", "settings", "docs"].includes(id),
                   ).map(([id, text, Icon]) => (
                     <a
                       className="nav-link"
@@ -501,8 +516,7 @@ function App() {
                 value={mode}
                 onChange={(e) => {
                   try {
-                    localStorage.setItem("ni-workspace", e.target.value);
-                    location.reload();
+                    changeWorkspace(e.target.value as "real" | "demo");
                   } catch {
                     setError(
                       "データモードを保存できません。ブラウザの保存設定を確認してください。現在のデータモードを維持します。",
@@ -554,6 +568,7 @@ function App() {
                 </p>
               </div>
               <div className="head-actions">
+                <Link to="docs">使い方</Link>
                 <Tag>{today} / JST</Tag>
                 {current !== "input" && (
                   <Btn onClick={() => go("input")}>

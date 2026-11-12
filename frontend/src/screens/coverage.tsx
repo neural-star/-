@@ -24,6 +24,31 @@ export function CoverageView({
       <Notice>
         SBI証券の取扱いは自動認定しません。実際に確認した出典と日時を記録してください。ベンチマークは同じ市場・取引日の系列を登録します。
       </Notice>
+      <Panel title="SBIで取引できる銘柄の株価を準備する">
+        <p className="muted">
+          SBIの取扱確認と、株価の取得元は別です。このアプリはSBI証券へのログインや、SBIの株価画面からの自動取得には対応していません。
+        </p>
+        <ol className="spaced">
+          <li>SBIの公式情報で取扱いを確認し、下の銘柄リストに確認元・確認日時を登録します。</li>
+          <li>
+            終値の閲覧には銘柄詳細のAlpha
+            Vantage取得、予測・検証には利用権のある調整済み価格のCSV/JSON取り込みを使います。
+          </li>
+          <li>
+            予測・検証を行う場合は、銘柄と同じ市場・取引日のベンチマークも調整済み価格で取り込みます。
+          </li>
+        </ol>
+        <div className="tags spaced">
+          <Tag tone={state.providers.prices ? "accent" : "gold"}>
+            Alpha Vantage {state.providers.prices ? "キー設定済み・接続未確認" : "キー未設定"}
+          </Tag>
+          <Tag>CSV/JSON取り込みはAPIキー不要</Tag>
+        </div>
+        <div className="actions spaced">
+          <Link to="settings">APIの設定を確認</Link>
+          <Link to="docs">Docsで取得方法・データ書式を見る</Link>
+        </div>
+      </Panel>
       <Panel title="対象市場・銘柄">
         <Table
           headers={[
@@ -75,6 +100,9 @@ export function CoverageView({
           同じsymbolは更新します。対応市場:
           XNYS、XTKS、XHKG、XLON、XPAR、XSES。その他市場は追加実装が必要です。
         </p>
+        <p className="small muted spaced">
+          価格提供元で異なるティッカーを使う場合はprice_provider_symbolに指定できます。benchmarkには、価格を取り込むベンチマークのsymbolを指定してください。取扱確認済みでも価格提供元がその銘柄に対応しているとは限りません。
+        </p>
       </Panel>
       <Panel
         title={
@@ -86,6 +114,9 @@ export function CoverageView({
         <Importer kind="prices" run={run} done={refresh} />
         <p className="small muted spaced">
           計算には同一条件の調整済み終値（adjusted=true）が必要です。sessionは現地取引日、available_atは終値確定後の利用可能時刻です。株式分割・配当の扱いは出典で確認してください。
+        </p>
+        <p className="small gold spaced">
+          未調整価格のadjustedをtrueに書き換えても、調整済み価格にはなりません。出典の実際の調整条件を確認し、銘柄とベンチマークの条件を揃えてください。
         </p>
       </Panel>
     </div>

@@ -61,8 +61,8 @@ let browser;
  await page.getByRole('button',{name:'ニュースを登録',exact:true}).click();await wait();
  await page.getByRole('heading',{name:'ブラウザテスト：半導体受注の変化',exact:true}).waitFor();
  await page.getByRole('heading',{name:'記事の入手時刻と版',exact:true}).waitFor();
- await page.getByRole('button',{name:'Groqで分析',exact:true}).click();await wait();
- assert((await page.getByRole('alert').innerText()).includes('未設定'));
+ assert(await page.getByRole('button',{name:'Groqで分析',exact:true}).isDisabled());
+ await page.getByText('先にGroq APIキーを設定してください。',{exact:true}).waitFor();
  await page.getByRole('button',{name:'ウォッチに保存',exact:true}).click();await wait();
  await nav('watch');assert.equal(await page.locator('.story').count(),1);
  await page.reload();await wait();assert.equal(await page.locator('.story').count(),1);
@@ -130,7 +130,7 @@ let browser;
  await nav('timeline');await page.getByRole('combobox',{name:'対象銘柄',exact:true}).selectOption('DEMO');await page.getByRole('button',{name:'期間を比較',exact:true}).click();await wait();assert.equal(await page.locator('.chart').count(),1);
  for(const width of [1440,390]){
   await page.setViewportSize({width,height:1000});
-  for(const id of ['dashboard','global','summary','history','local','timeline','compare','training','coverage','watch','settings','stock/DEMO','news/'+state.news[0].id]){
+  for(const id of ['dashboard','global','summary','history','local','timeline','compare','training','coverage','watch','settings','docs','stock/DEMO','news/'+state.news[0].id]){
    await nav(id);assert.equal(await page.locator('h1').count(),1);
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);assert(!overflow,`${id} overflows at ${width}`);
   }
@@ -147,7 +147,7 @@ let browser;
    if(value==='professional')await page.getByLabel('調査ワークスペース',{exact:true}).waitFor();
    await assertFits(value+' dashboard at '+width);
    await shot((width===390?'mobile':'desktop')+'-'+value+'-dashboard');
-   for(const id of ['global','local','training','settings','news/'+state.news[0].id]){
+   for(const id of ['global','local','training','settings','docs','news/'+state.news[0].id]){
     await nav(id);assert.equal(await experienceSelect().inputValue(),value);
     assert.equal(await page.locator('h1').count(),1);await assertFits(value+' '+id+' at '+width);
     if(value==='professional'&&id==='training')assert.notEqual(await page.locator('.model-diagnostics').first().getAttribute('open'),null);
@@ -210,7 +210,84 @@ let browser;
  await page.reload();await wait();
  await page.getByRole('button',{name:'一時設定を解除',exact:true}).click();await wait();
  assert.equal(clears,1);assert.equal(credential.source,'environment');
+ // Metadata-only connection diagnostics use browser mocks; no external AI request.
+ let connectionChecks=0;
+ await page.route('**/api/credentials/groq/check',async route=>{
+  connectionChecks++;
+  assert.equal(route.request().method(),'POST');
+  await route.fulfill({status:connectionChecks===1?502:200,contentType:'application/json',body:JSON.stringify(connectionChecks===1?{detail:'Groq APIキーが認証されませんでした。',code:'groq_auth_failed'}:{status:'connected',model:'test-model',model_available:true,checked_at:new Date().toISOString(),scope:'models_only'})});
+ });
+ await page.getByRole('button',{name:'Groq接続を確認',exact:true}).click();await wait();
+ assert((await page.getByRole('alert').innerText()).includes('認証'));
+ await page.getByRole('button',{name:'Groq接続を確認',exact:true}).click();await wait();
+ await page.getByText('接続を確認しました：test-model',{exact:false}).waitFor();
+ assert.equal(connectionChecks,2);
+ await page.unroute('**/api/credentials/groq/check');
  await page.unroute('**/api/credentials/groq');await page.unroute('**/api/credentials/groq/clear');
+ // Groq analysis: explicit fake result, retry, duplicate prevention and candidate hand-off.
+ const realState=await(await context.request.get(base+'/api/dashboard')).json();
+ const realNews=realState.news[0];
+ const fakeStock={symbol:'SYNTH',name:'合成テスト会社',market:'XNYS',country:'米国',currency:'USD',sector:'試験',status:'confirmed',benchmark:'TEST_BENCH',verification_source:'ブラウザテスト専用の合成確認',verified_at:new Date().toISOString()};
+ await page.route('**/api/dashboard',async route=>{
+  const original=await route.fetch();const dashboard=await original.json();
+  await route.fulfill({response:original,json:{...dashboard,stocks:[...dashboard.stocks,fakeStock],providers:{...dashboard.providers,groq:true}}});
+ });
+ let analyses=0,release;
+ await page.route('**/api/news/*/groq',async route=>{
+  analyses++;
+  if(analyses===1){
+   await new Promise(resolve=>{release=resolve});
+   await route.fulfill({status:502,contentType:'application/json',body:JSON.stringify({detail:'Groqの利用上限に達しました。時間をおいて再試行してください。',code:'groq_rate_limited'})});
+  }else{
+   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({model:'mock-model',source:'合成テスト',analyzed_at:new Date().toISOString(),result:{summary:'合成テストの分析結果',facts:[],importance:'UIテストのみ',economy:'実市場の分析ではありません',related_stocks:[{symbol:'SYNTH',reason:'ブラウザ検証専用の仮説',direction:'不明',horizon:'不明'}],counter_factors:['未検証'],uncertainties:['合成応答']}})});
+  }
+ });
+ await page.reload();await wait();await nav('news/'+realNews.id);
+ const analyseButton=page.getByRole('button',{name:'Groqで分析',exact:true});
+ await analyseButton.click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(button=>button.textContent==='Groqで分析中…'&&button.disabled));
+ assert.equal(analyses,1);release();await wait();
+ await page.getByText('Groq分析を完了できませんでした',{exact:true}).waitFor();
+ assert((await page.locator('.content').innerText()).includes('利用上限'));
+ await page.getByRole('button',{name:'Groqで再試行',exact:true}).click();await wait();
+ await page.getByText('合成テストの分析結果',{exact:true}).waitFor();
+ await page.getByText('保存済み分析を表示中・再送信なし',{exact:true}).waitFor();
+ assert.equal(analyses,2);
+ await page.getByRole('button',{name:'この銘柄をローカル分析',exact:true}).click();await wait();
+ assert.equal(new URL(page.url()).hash,'#local');
+ assert.equal(await page.getByLabel('対象ニュース',{exact:true}).inputValue(),realNews.id);
+ assert.equal(await page.getByLabel('分析銘柄',{exact:true}).inputValue(),'SYNTH');
+ await page.unroute('**/api/news/*/groq');await page.unroute('**/api/dashboard');
+ // Searchable, bundled Docs and read-only API definitions work at mobile/desktop.
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:1000});await nav('docs');
+  const search=page.getByLabel('ドキュメントを検索',{exact:true});
+  await search.fill('SBI');
+  await page.getByRole('heading',{name:'SBI取扱銘柄と、株価データの用意',exact:true}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Groq分析ができないとき',exact:true}).count(),0);
+  await page.getByRole('button',{name:'SBI取扱銘柄と、株価データの用意',exact:true}).click();
+  assert(await page.getByRole('heading',{name:'SBI取扱銘柄と、株価データの用意',exact:true}).evaluate(e=>e===document.activeElement));
+  await assertFits('Docs search '+width);
+  await search.fill('見つからないテスト語句');
+  await page.getByText('一致するガイドがありません。',{exact:false}).waitFor();
+  await search.fill('');
+  await page.getByRole('button',{name:'API定義を読み込む',exact:true}).click();
+  await page.getByText('/api/credentials/groq/check',{exact:true}).waitFor();
+  await assertFits('Docs API '+width);await shot(width===390?'mobile-docs':'desktop-docs');
+ }
+ // Old server/login HTML responses become actionable errors, never JSON parser errors.
+ await page.unroute('**/api/sync/bbc');
+ await page.route('**/api/sync/bbc',route=>route.fulfill({status:502,contentType:'text/html',body:'<html>test login gateway</html>'}));
+ await nav('global');await page.getByRole('button',{name:'BBCを取得',exact:true}).click();await wait();
+ assert((await page.getByRole('alert').innerText()).includes('HTTP 502'));
+ await page.unroute('**/api/sync/bbc');
+ // Switching workspace from an article must discard the other workspace's article URL.
+ await page.getByLabel('データモード').selectOption('demo');await wait();
+ await nav('news/'+state.news[0].id);
+ assert(await page.getByRole('button',{name:'Groqで分析',exact:true}).isDisabled());
+ await page.getByText('デモの記事はGroqへ送信しません。',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'実データに切り替える',exact:true}).click();await wait();
+ assert.equal(new URL(page.url()).hash,'#dashboard');assert.equal(await page.getByLabel('データモード').inputValue(),'real');
  // Invalid preferences and blocked preference storage must not prevent startup.
  for(const storageCase of ['unsupported','preference-blocked','all-blocked']){
   const blocked=storageCase!=='unsupported';
@@ -242,6 +319,6 @@ let browser;
   await isolated.close();
  }
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:13,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage'],consoleErrors:errors},null,2));
- console.log('PASS: 13 screens at 1440px/390px; 3 experiences, persisted display preference, preserved analysis, input, watch, local training, adoption, prediction, pending results and failure states.');
+ fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:14,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage','Groq metadata connection success and authentication failure','Groq retry and pending duplicate protection with fake results','related hypothesis candidate hand-off','searchable bundled Docs and read-only OpenAPI','HTML gateway error guidance','workspace change discards stale article URL'],consoleErrors:errors},null,2));
+ console.log('PASS: 14 screens at 1440px/390px; 3 experiences, persisted display preference, preserved analysis, input, watch, local training, adoption, prediction, pending results and failure states.');
 })().catch(async e=>{console.error(e);if(browser){const p=browser.contexts()[0]?.pages()[0];if(p){console.error('URL',p.url());await p.screenshot({path:path.join(root,'artifacts/failure.png')});fs.writeFileSync(path.join(root,'artifacts/failure.html'),await p.content())}}process.exitCode=1}).finally(async()=>{try{if(browser)await browser.close()}finally{await stopServer()}});

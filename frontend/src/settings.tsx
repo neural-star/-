@@ -19,6 +19,9 @@ export function SettingsView({
   const [saved, setSaved] = useState(false);
   return (
     <div className="flow">
+      <div className="actions">
+        <Link to="docs">Docs：設定方法と各機能の使い方</Link>
+      </div>
       <Panel title="表示モード（かんたん・標準・プロ）">
         <ExperienceSettings />
       </Panel>

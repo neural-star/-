@@ -1903,3 +1903,32 @@ html[data-experience="professional"] .experience-details-inline > div {
   min-width: 0;
   max-width: 100%;
 }
+
+/* Guided setup and candidate provenance stay readable at every experience level. */
+.readiness-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.readiness-grid > div {
+  min-width: 0;
+}
+.readiness-grid .text-btn {
+  margin-top: 12px;
+}
+.candidate-card {
+  border: 1px solid var(--line, #2a3b50);
+  border-radius: 10px;
+  padding: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.connection-check {
+  border-top: 1px solid var(--line, #2a3b50);
+  padding-top: 20px;
+}
+@media (max-width: 760px) {
+  .readiness-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

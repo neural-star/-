@@ -1,0 +1,60 @@
+.docs-view .docs-search {
+  display: grid;
+  gap: 8px;
+  max-width: 680px;
+}
+.docs-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--bg);
+}
+.docs-search-field input {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 6px 0;
+  font: inherit;
+}
+.docs-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.docs-topic-btn {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: inherit;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.docs-topic-btn:hover {
+  border-color: var(--accent);
+}
+.docs-topic h2 {
+  scroll-margin-top: 90px;
+}
+.docs-topic li + li {
+  margin-top: 10px;
+}
+.docs-code {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  line-height: 1.7;
+}
+@media (max-width: 600px) {
+  .docs-topic-btn {
+    flex: 1 1 100%;
+  }
+}

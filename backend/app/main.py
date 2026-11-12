@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -41,9 +41,24 @@ async def lifespan(app):
         yield
 
 
-app = FastAPI(title="NEWS INTELLIGENCE", version="1.2.0", lifespan=lifespan)
+app = FastAPI(
+    title="NEWS INTELLIGENCE",
+    version="1.2.0",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+)
 app.include_router(operations_router)
 app.include_router(credential_router)
+
+
+@app.get("/docs", include_in_schema=False)
+@app.get("/redoc", include_in_schema=False)
+def documentation():
+    # Bundled guide and read-only API reference work under our self-only CSP.
+    return RedirectResponse("/#docs", headers={"Cache-Control": "no-store"})
+
+
 LATEST_NEWS = "rowid IN (SELECT max(rowid) FROM records WHERE kind='news' GROUP BY COALESCE(json_extract(data,'$.article_id'),id))"
 
 

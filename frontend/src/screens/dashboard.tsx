@@ -22,6 +22,36 @@ export function DashboardView({
   return (
     <div className="flow">
       <BeginnerGuide topic="dashboard" />
+      {(!state.news_count || !confirmed.length || !state.providers.groq) && (
+        <Panel title="次にできること" right={<Link to="docs">はじめての使い方</Link>}>
+          <div className="readiness-grid">
+            <div>
+              <Tag tone={state.news_count ? "accent" : "gold"}>
+                {state.news_count ? "記事あり" : "未準備"}
+              </Tag>
+              <h3 className="spaced">1. ニュースを読む</h3>
+              <p className="small muted">RSSを取得するか、記事を入力して始めます。</p>
+              <Link to="global">ニュースを探す</Link>
+            </div>
+            <div>
+              <Tag tone={state.providers.groq ? "accent" : "gold"}>
+                {state.providers.groq ? "キー設定済み・接続未確認" : "APIキー未設定"}
+              </Tag>
+              <h3 className="spaced">2. 内容と影響を整理</h3>
+              <p className="small muted">Groqを使う場合はキー設定と接続確認が必要です。</p>
+              <Link to="settings">Groqを設定・接続確認</Link>
+            </div>
+            <div>
+              <Tag tone={confirmed.length ? "accent" : "gold"}>
+                {confirmed.length ? `確認済み ${confirmed.length}銘柄` : "対象銘柄なし"}
+              </Tag>
+              <h3 className="spaced">3. 過去の反応を検証</h3>
+              <p className="small muted">SBI取扱確認と、銘柄・市場の調整済み価格を準備します。</p>
+              <Link to="coverage">銘柄と株価を準備</Link>
+            </div>
+          </div>
+        </Panel>
+      )}
       <ExperienceDetails title="データの準備状況">
         <div className="quad">
           {[

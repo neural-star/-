@@ -3,10 +3,11 @@
 import json
 from unittest.mock import patch
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app import credentials, main
+from backend.app import credentials, main, providers
 from backend.app.db import connect
 
 FAKE_KEY = "gsk_" + "manufacturedKeyForTestsOnly1234567890"
@@ -99,3 +100,53 @@ def test_foreign_origin_cannot_set_or_clear_runtime_credentials(client):
         == 403
     )
     assert credentials.get_groq_key() == FAKE_KEY
+
+
+def test_explicit_connection_check_uses_only_model_metadata(client, monkeypatch):
+    seen = []
+
+    def handle(request):
+        seen.append(request)
+        return httpx.Response(200, json={"data": [{"id": "llama-3.3-70b-versatile"}]})
+
+    monkeypatch.setattr(
+        providers, "client", lambda: httpx.Client(transport=httpx.MockTransport(handle))
+    )
+    client.post("/api/credentials/groq", json={"api_key": FAKE_KEY})
+    result = client.post("/api/credentials/groq/check", json={})
+    assert result.status_code == 200
+    assert result.headers["cache-control"] == "no-store"
+    assert result.json()["scope"] == "models_only"
+    assert FAKE_KEY not in result.text
+    assert len(seen) == 1 and seen[0].method == "GET"
+    assert seen[0].url.path == "/openai/v1/models"
+    # A successful metadata check never claims inference was verified.
+    assert client.get("/api/credentials/groq").json()["connection_verified"] is False
+
+
+def test_connection_check_rejects_foreign_origin_before_network(client, monkeypatch):
+    monkeypatch.setattr(providers, "client", lambda: pytest.fail("network called"))
+    result = client.post(
+        "/api/credentials/groq/check",
+        json={},
+        headers={"Origin": "https://attacker.example"},
+    )
+    assert result.status_code == 403
+
+
+def test_connection_check_missing_and_rejected_key_are_actionable(client, monkeypatch):
+    assert client.post("/api/credentials/groq/check", json={}).json()["code"] == "groq_key_missing"
+    client.post("/api/credentials/groq", json={"api_key": FAKE_KEY})
+    monkeypatch.setattr(
+        providers,
+        "client",
+        lambda: httpx.Client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(401, text=FAKE_KEY + " raw remote error")
+            )
+        ),
+    )
+    result = client.post("/api/credentials/groq/check", json={})
+    assert result.status_code == 502
+    assert result.json()["code"] == "groq_auth_failed"
+    assert FAKE_KEY not in result.text and "raw remote error" not in result.text

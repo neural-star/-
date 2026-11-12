@@ -141,6 +141,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/credentials/groq/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check Groq Key */
+    post: operations["check_groq_key_api_credentials_groq_check_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -782,6 +799,28 @@ export interface components {
       asof: string;
     } & {
       [key: string]: unknown;
+    };
+    /** GroqConnectionStatus */
+    GroqConnectionStatus: {
+      /**
+       * Status
+       * @constant
+       */
+      status: "connected";
+      /** Model */
+      model: string;
+      /**
+       * Model Available
+       * @constant
+       */
+      model_available: true;
+      /** Checked At */
+      checked_at: string;
+      /**
+       * Scope
+       * @constant
+       */
+      scope: "models_only";
     };
     /** GroqKeyIn */
     GroqKeyIn: {
@@ -1457,6 +1496,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GroqKeyStatus"];
+        };
+      };
+    };
+  };
+  check_groq_key_api_credentials_groq_check_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroqConnectionStatus"];
         };
       };
     };

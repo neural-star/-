@@ -77,6 +77,11 @@ export function useWorkspace() {
   const ready = state !== null;
   useEffect(() => {
     if (!ready) return;
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [route, ready]);
+  useEffect(() => {
+    if (!ready) return;
     let cancelled = false;
     const [r, id] = route.split("/");
     run(async () => {

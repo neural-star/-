@@ -1,21 +1,32 @@
+import { useState } from "react";
 import type { StockDetail } from "../contracts";
 import type { ScreenContext } from "../screen-context";
 import { api, mode, stamp } from "../api";
-import { Empty, Panel, Btn, Tag, Chart } from "../components";
+import { Empty, Panel, Btn, Tag, Chart, Link, Notice } from "../components";
 export function StockView({
+  state,
   run,
   refresh,
   stock,
   setStock,
-  setMessage,
   card,
   watch,
   watched,
 }: Pick<
   ScreenContext,
-  "run" | "refresh" | "stock" | "setStock" | "setMessage" | "card" | "watch" | "watched"
+  "state" | "run" | "refresh" | "stock" | "setStock" | "card" | "watch" | "watched"
 >) {
+  const [fetching, setFetching] = useState(false);
+  const [priceMessage, setPriceMessage] = useState("");
   const latest = stock?.prices.at(-1);
+  const priceBlockReason =
+    mode === "demo"
+      ? "デモには実際の株価を取得しません。実データモードに切り替えてください。"
+      : stock?.status !== "confirmed"
+        ? "外部取得には有効なSBI取扱確認が必要です。対象市場で確認元と日時を更新してください。"
+        : !state.providers.prices
+          ? "Alpha VantageのAPIキーが未設定です。設定で準備方法を確認するか、CSV/JSONを取り込んでください。"
+          : "";
   return stock ? (
     <div className="flow">
       <Panel
@@ -26,7 +37,9 @@ export function StockView({
               ? "SBI取扱確認済み"
               : stock.status === "expired"
                 ? "SBI確認期限切れ"
-                : "取扱未確認"}
+                : stock.status === "unavailable"
+                  ? "SBI取扱なし"
+                  : "取扱未確認"}
           </Tag>
         }
       >
@@ -42,20 +55,50 @@ export function StockView({
           <Btn onClick={() => watch("stock", stock.symbol)}>
             {watched("stock", stock.symbol) ? "ウォッチ解除" : "ウォッチに保存"}
           </Btn>
+          <Link to="coverage">銘柄の確認情報・価格を取り込む</Link>
+        </div>
+      </Panel>
+      <Panel title="株価データ">
+        <p className="small muted">
+          SBI取扱情報は分析対象の確認に使います。以下の外部取得はSBIからの取得ではなく、Alpha
+          Vantageの日次終値です。リアルタイム株価ではありません。
+        </p>
+        <div className="actions spaced">
           <Btn
-            disabled={mode === "demo"}
-            onClick={() =>
-              run(async () => {
+            disabled={fetching || !!priceBlockReason}
+            onClick={() => {
+              setFetching(true);
+              setPriceMessage("");
+              void run(async () => {
                 const r = await api("/stocks/" + stock.symbol + "/prices", {});
                 setStock(await api<StockDetail>("/stocks/" + stock.symbol));
-                setMessage(r.note);
+                setPriceMessage(`${r.count}件を取得しました。${r.note}`);
                 await refresh();
-              })
-            }
+              }).finally(() => setFetching(false));
+            }}
           >
-            Alpha Vantageから価格を取得
+            {fetching ? "株価を取得中…" : "Alpha Vantageから価格を取得"}
           </Btn>
+          <Link to="docs">取得方法・計算に必要なデータ</Link>
         </div>
+        {priceBlockReason && (
+          <div className="spaced">
+            <Notice>{priceBlockReason}</Notice>
+          </div>
+        )}
+        {!state.providers.prices && mode === "real" && (
+          <div className="actions spaced">
+            <Link to="settings">APIの設定を確認</Link>
+          </div>
+        )}
+        {priceMessage && (
+          <p className="small spaced" role="status">
+            {priceMessage}
+          </p>
+        )}
+        <p className="small muted spaced">
+          この取得は未調整価格です。学習・異常リターンの計算には、銘柄とベンチマークの調整済み価格を対象市場から取り込んでください。提供銘柄・利用枠・料金は提供元の条件に従います。
+        </p>
         {latest ? (
           <>
             <div className="stat spaced">
@@ -85,14 +128,27 @@ export function StockView({
             </p>
           </>
         ) : (
-          <Empty>株価はまだ取得されていません。</Empty>
+          <div className="spaced">
+            <Empty>
+              保存済みの株価はありません。外部取得か、価格ファイルの取り込みから準備できます。
+            </Empty>
+            <div className="actions spaced">
+              <Link to="coverage">CSV/JSONで価格を取り込む</Link>
+            </div>
+          </div>
         )}
       </Panel>
       <Panel title="関連ニュース">
         {stock.news.length ? (
           stock.news.slice(0, 15).map(card)
         ) : (
-          <Empty>関連付けられたニュースはありません。</Empty>
+          <div>
+            <Empty>関連付けられたニュースはありません。</Empty>
+            <div className="actions spaced">
+              <Link to="global">ニュースを探す・取り込む</Link>
+              <Link to="input">ニュースを入力する</Link>
+            </div>
+          </div>
         )}
       </Panel>
     </div>

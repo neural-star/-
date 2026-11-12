@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { components } from "./generated-api";
-import { api } from "./api";
+import { api, stamp } from "./api";
+import { Link } from "./components";
 import type { Run } from "./components";
 
 type KeyStatus = components["schemas"]["GroqKeyStatus"];
@@ -13,6 +14,8 @@ export function GroqKeySettings({ run, refresh }: { run: Run; refresh: () => Pro
   const [message, setMessage] = useState("");
   const [loadError, setLoadError] = useState("");
   const [reload, setReload] = useState(0);
+  const [check, setCheck] = useState<{ model: string; checked_at: string } | null>(null);
+  const [checkError, setCheckError] = useState("");
   useEffect(() => {
     let active = true;
     void api<KeyStatus>("/credentials/groq").then(
@@ -63,6 +66,8 @@ export function GroqKeySettings({ run, refresh }: { run: Run; refresh: () => Pro
           setKey("");
           setMessage("");
           setPending(true);
+          setCheck(null);
+          setCheckError("");
           void run(async () => {
             setStatus(await api<KeyStatus>("/credentials/groq", { api_key: value }));
             setMessage(
@@ -107,6 +112,8 @@ export function GroqKeySettings({ run, refresh }: { run: Run; refresh: () => Pro
               setPending(true);
               setMessage("");
               setKey("");
+              setCheck(null);
+              setCheckError("");
               void run(async () => {
                 setStatus(await api<KeyStatus>("/credentials/groq/clear", {}));
                 setMessage(
@@ -125,6 +132,49 @@ export function GroqKeySettings({ run, refresh }: { run: Run; refresh: () => Pro
           {message}
         </p>
       )}
+      <div className="connection-check spaced">
+        <h3>Groqへの接続を確認</h3>
+        <p className="small muted spaced">
+          設定したキーでモデル一覧を取得します。記事の送信やAI推論は行いません。接続できても、分析用の利用枠や回答の成功は保証されません。
+        </p>
+        <div className="actions spaced">
+          <button
+            type="button"
+            className="btn"
+            disabled={pending || !status?.configured}
+            onClick={() => {
+              setPending(true);
+              setCheck(null);
+              setCheckError("");
+              void run(async () => {
+                try {
+                  setCheck(
+                    await api<{ model: string; checked_at: string }>("/credentials/groq/check", {}),
+                  );
+                } catch (error) {
+                  setCheckError(
+                    error instanceof Error ? error.message : "接続を確認できませんでした。",
+                  );
+                  throw error;
+                }
+              }).finally(() => setPending(false));
+            }}
+          >
+            {pending ? "処理中…" : "Groq接続を確認"}
+          </button>
+          <Link to="global">実データのニュースを選ぶ</Link>
+          <Link to="docs">設定・エラーの対処</Link>
+        </div>
+        {check && (
+          <p role="status" className="small up spaced">
+            接続を確認しました：{check.model} がモデル一覧にあります（{stamp(check.checked_at)}
+            ）。次に実データのニュース詳細で「Groqで分析」を押してください。AI推論はまだ実行していません。
+          </p>
+        )}
+        {checkError && (
+          <p className="small gold spaced">接続を確認できませんでした：{checkError}</p>
+        )}
+      </div>
       <p className="small muted spaced">
         実データのニュース詳細でGroq分析を実行すると、記事がGroqへ送信され、契約に応じて利用枠や料金が発生します。デモでは送信しません。
       </p>

@@ -10,16 +10,36 @@ function readWorkspace(): "demo" | "real" {
   }
 }
 export const mode = readWorkspace();
+/** Switching isolated workspaces must not retain another workspace's article URL. */
+export function changeWorkspace(next: "real" | "demo") {
+  localStorage.setItem("ni-workspace", next);
+  location.hash = "dashboard";
+  location.reload();
+}
 export async function api<T = Row>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch("/api" + path, {
-    method: body === undefined ? "GET" : "POST",
-    headers: {
-      "X-Workspace": mode,
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const data: unknown = await response.json();
+  let response: Response;
+  try {
+    response = await fetch("/api" + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        "X-Workspace": mode,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new Error(
+      "サーバーに接続できませんでした。起動状態・ネットワーク・Codespacesのポート転送を確認してください。",
+    );
+  }
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(
+      `サーバーから期待する応答を受け取れませんでした（HTTP ${response.status}）。サーバーの起動状態やCodespacesへのログインを確認し、再読み込みしてください。`,
+    );
+  }
   if (!response.ok) {
     const payload =
       data && typeof data === "object" && !Array.isArray(data)

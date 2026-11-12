@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, SecretStr
 
+from . import providers
 from .credentials import clear_session_groq_key, groq_key_status, set_groq_key
 
 router = APIRouter(prefix="/api/credentials", tags=["Local credentials"])
@@ -20,6 +21,14 @@ class GroqKeyStatus(BaseModel):
     persistence: Literal["process"]
     applies_to: Literal["real"]
     connection_verified: Literal[False]
+
+
+class GroqConnectionStatus(BaseModel):
+    status: Literal["connected"]
+    model: str
+    model_available: Literal[True]
+    checked_at: str
+    scope: Literal["models_only"]
 
 
 def no_store(response: Response) -> None:
@@ -42,3 +51,9 @@ def configure_groq_key(item: GroqKeyIn, response: Response):
 def clear_groq_key(response: Response):
     no_store(response)
     return clear_session_groq_key()
+
+
+@router.post("/groq/check", response_model=GroqConnectionStatus)
+def check_groq_key(response: Response):
+    no_store(response)
+    return providers.check_groq_connection()

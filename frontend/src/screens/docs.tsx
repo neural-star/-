@@ -96,7 +96,7 @@ export function DocsView({ state }: Pick<ScreenContext, "state">) {
       title: "SBI取扱銘柄と、株価データの用意",
       description: "SBIの取扱確認と株価の取得は別の操作です。SBI口座への接続機能はありません。",
       keywords:
-        "SBI 証券 株価 価格 CSV JSON Alpha Vantage alphavantage api 調整済み benchmark ベンチマーク TOPIX 取扱 銘柄一覧",
+        "SBI 証券 株価 価格 CSV JSON yfinance Yahoo キー不要 api 調整済み benchmark ベンチマーク TOPIX 取扱 銘柄一覧",
       content: (
         <>
           <ol>
@@ -104,19 +104,18 @@ export function DocsView({ state }: Pick<ScreenContext, "state">) {
               SBI証券の公式情報で取扱いを確認します。企業名・ティッカー・市場・通貨・業種と、確認元・日時を記録してください。
             </li>
             <li>
-              「対象市場」から銘柄リストをCSV/JSONで取り込みます。status=confirmedには確認元とタイムゾーン付き確認日時が必要です。
+              「対象市場」の「銘柄とSBI取扱状況をフォームで設定」で登録・編集します。企業名、銘柄ID、市場、通貨、業種、ベンチマークを入力し、SBIの確認元と実際の確認日時を記録して「確認済み」にします。CSV/JSONの一括取り込みも利用できます。
             </li>
             <li>
-              表示用の日次終値は、ALPHAVANTAGE_API_KEYを起動時の環境変数に設定し、銘柄詳細の「Alpha
-              Vantageから価格を取得」で取得できます。対応銘柄・利用枠は契約次第です。
+              銘柄詳細の「yfinanceで株価を取得」でYahoo
+              Financeの日次終値を取得します。APIキーは不要です。日本株の4桁コードには.Tを自動補完し、必要なら価格取得用ティッカーを指定します。例：7203.T、AAPL、0700.HK。
             </li>
             <li>
-              学習・異常リターン計算には、利用権のある調整済み終値を「対象市場」から取り込みます。同じ市場・調整方針のベンチマーク系列も必要です。
+              「ベンチマークをyfinanceで取得」で登録したベンチマークも取得します。調整済み終値が提供された場合だけ学習用候補になります。同じ市場・通貨・調整方針の系列を選んでください。CSV/JSONも引き続き使えます。
             </li>
           </ol>
           <Notice>
-            現在のAlpha
-            Vantage取得はTIME_SERIES_DAILYの未調整終値、直近最大100日です。このままでは学習・異常リターン計算に使用しません。SBI証券から株価を自動取得する機能、口座認証、注文機能はありません。
+            yfinanceはYahoo非公式の研究・教育向けライブラリです。最大2年の日次データを要求し、調整済み列がない価格は未調整として学習対象外にします。取得当日が取引終了前なら除外します。取得成功・提供の継続・データの完全性は保証されません。Yahooの利用条件を確認してください。SBI証券から株価を自動取得する機能、口座認証、注文機能はありません。
           </Notice>
           <p className="small muted spaced">
             SBI等の画面から取得できるファイルでも、項目・利用条件・調整方針を確認し、このアプリのCSV/JSON書式へ変換してください。出典を確認できないデータを「SBIの株価」と表示しません。API側のティッカーが異なる場合は銘柄リストのprice_provider_symbolに指定できます。
@@ -153,11 +152,11 @@ export function DocsView({ state }: Pick<ScreenContext, "state">) {
             </a>
             <a
               className="text-btn"
-              href="https://www.alphavantage.co/documentation/"
+              href="https://ranaroussi.github.io/yfinance/"
               target="_blank"
               rel="noreferrer"
             >
-              Alpha Vantage公式資料
+              yfinanceの資料
             </a>
           </div>
         </>

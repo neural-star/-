@@ -24,12 +24,13 @@ export interface News extends Pick<
 export interface Stock {
   symbol: string;
   name: string;
-  market: string;
+  market: components["schemas"]["StockIn"]["market"];
   country: string;
   currency: string;
   sector: string;
   status: "confirmed" | "unverified" | "unavailable" | "expired";
   benchmark: string;
+  price_provider_symbol?: string | null;
   verification_source: string;
   verified_at: string | null;
   verification_expires_at?: string | null;

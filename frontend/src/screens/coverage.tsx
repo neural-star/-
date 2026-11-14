@@ -1,3 +1,4 @@
+import { StockSettings } from "../stock-settings";
 import { BeginnerGuide, ProfessionalNote } from "../experience-guide";
 import { useExperience } from "../experience";
 import { MarketIndices } from "../market-indices";
@@ -31,8 +32,7 @@ export function CoverageView({
         <ol className="spaced">
           <li>SBIの公式情報で取扱いを確認し、下の銘柄リストに確認元・確認日時を登録します。</li>
           <li>
-            終値の閲覧には銘柄詳細のAlpha
-            Vantage取得、予測・検証には利用権のある調整済み価格のCSV/JSON取り込みを使います。
+            銘柄詳細で「yfinanceで株価を取得」を押します。APIキーは不要です。調整済み終値が提供された場合だけ学習用候補として保存します。
           </li>
           <li>
             予測・検証を行う場合は、銘柄と同じ市場・取引日のベンチマークも調整済み価格で取り込みます。
@@ -40,7 +40,7 @@ export function CoverageView({
         </ol>
         <div className="tags spaced">
           <Tag tone={state.providers.prices ? "accent" : "gold"}>
-            Alpha Vantage {state.providers.prices ? "キー設定済み・接続未確認" : "キー未設定"}
+            yfinance・APIキー不要（接続は取得時に確認）
           </Tag>
           <Tag>CSV/JSON取り込みはAPIキー不要</Tag>
         </div>
@@ -90,6 +90,9 @@ export function CoverageView({
               (state.active[s.symbol] || "データ不足"),
           ])}
         />
+      </Panel>
+      <Panel title="銘柄とSBI取扱状況をフォームで設定">
+        <StockSettings stocks={stocks} run={run} refresh={refresh} />
       </Panel>
       <MarketIndices run={run} editable />
       <Panel

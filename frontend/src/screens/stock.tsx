@@ -4,7 +4,6 @@ import type { ScreenContext } from "../screen-context";
 import { api, mode, stamp } from "../api";
 import { Empty, Panel, Btn, Tag, Chart, Link, Notice } from "../components";
 export function StockView({
-  state,
   run,
   refresh,
   stock,
@@ -12,10 +11,7 @@ export function StockView({
   card,
   watch,
   watched,
-}: Pick<
-  ScreenContext,
-  "state" | "run" | "refresh" | "stock" | "setStock" | "card" | "watch" | "watched"
->) {
+}: Pick<ScreenContext, "run" | "refresh" | "stock" | "setStock" | "card" | "watch" | "watched">) {
   const [fetching, setFetching] = useState(false);
   const [priceMessage, setPriceMessage] = useState("");
   const latest = stock?.prices.at(-1);
@@ -24,9 +20,7 @@ export function StockView({
       ? "デモには実際の株価を取得しません。実データモードに切り替えてください。"
       : stock?.status !== "confirmed"
         ? "外部取得には有効なSBI取扱確認が必要です。対象市場で確認元と日時を更新してください。"
-        : !state.providers.prices
-          ? "Alpha VantageのAPIキーが未設定です。設定で準備方法を確認するか、CSV/JSONを取り込んでください。"
-          : "";
+        : "";
   return stock ? (
     <div className="flow">
       <Panel
@@ -60,8 +54,8 @@ export function StockView({
       </Panel>
       <Panel title="株価データ">
         <p className="small muted">
-          SBI取扱情報は分析対象の確認に使います。以下の外部取得はSBIからの取得ではなく、Alpha
-          Vantageの日次終値です。リアルタイム株価ではありません。
+          SBI取扱情報は分析対象の確認に使います。以下の外部取得はSBIからの取得ではなく、Yahoo
+          Financeをyfinanceで取得する日次終値です。APIキーは不要です。リアルタイム株価ではありません。
         </p>
         <div className="actions spaced">
           <Btn
@@ -77,7 +71,21 @@ export function StockView({
               }).finally(() => setFetching(false));
             }}
           >
-            {fetching ? "株価を取得中…" : "Alpha Vantageから価格を取得"}
+            {fetching ? "株価を取得中…" : "yfinanceで株価を取得"}
+          </Btn>
+          <Btn
+            disabled={fetching || !!priceBlockReason}
+            onClick={() => {
+              setFetching(true);
+              setPriceMessage("");
+              void run(async () => {
+                const r = await api("/stocks/" + stock.symbol + "/benchmark/prices", {});
+                setPriceMessage(`ベンチマーク ${r.symbol}：${r.count}件。${r.note}`);
+                await refresh();
+              }).finally(() => setFetching(false));
+            }}
+          >
+            ベンチマークをyfinanceで取得
           </Btn>
           <Link to="docs">取得方法・計算に必要なデータ</Link>
         </div>
@@ -86,18 +94,14 @@ export function StockView({
             <Notice>{priceBlockReason}</Notice>
           </div>
         )}
-        {!state.providers.prices && mode === "real" && (
-          <div className="actions spaced">
-            <Link to="settings">APIの設定を確認</Link>
-          </div>
-        )}
         {priceMessage && (
           <p className="small spaced" role="status">
             {priceMessage}
           </p>
         )}
         <p className="small muted spaced">
-          この取得は未調整価格です。学習・異常リターンの計算には、銘柄とベンチマークの調整済み価格を対象市場から取り込んでください。提供銘柄・利用枠・料金は提供元の条件に従います。
+          調整済み終値（Adj
+          Close）が取得できた場合だけ調整済みとして保存します。未調整は学習対象外です。銘柄とベンチマークを同じ調整方針で揃えてください。過去日の価格も今回の取得時点から利用可能とし、過去の予測へ遡って混ぜません。利用条件・取得制限はYahoo側の規定に従います。
         </p>
         {latest ? (
           <>

@@ -97,7 +97,7 @@ def test_connectivity_checks_do_not_call_paid_apis_without_opt_in(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "private-test-key")
     monkeypatch.setenv("ALPHAVANTAGE_API_KEY", "private-test-key")
     monkeypatch.setattr(providers, "groq", lambda *a: pytest.fail("paid API called"))
-    monkeypatch.setattr(providers, "alpha_prices", lambda *a: pytest.fail("paid API called"))
+    monkeypatch.setattr(providers, "yfinance_prices", lambda *a: pytest.fail("paid API called"))
     result = check_sources()
     assert [item["status"] for item in result["checks"][:4]] == [
         "passed",
@@ -121,7 +121,7 @@ def test_connectivity_checks_keep_missing_distinct_from_failure(monkeypatch):
         "failed",
         "failed",
         "missing",
-        "missing",
+        "skipped",
     ]
     assert "secret-must-not-leak" not in json.dumps(result)
 

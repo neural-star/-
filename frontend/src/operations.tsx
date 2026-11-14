@@ -199,8 +199,7 @@ export function OperationsView({ run, stocks }: { run: Run; stocks: Row[] }) {
                 </label>
               ))}
             <p className="small muted">
-              1回1銘柄、24時間で最大10リクエスト。Alpha
-              Vantageのキーが必要です。未調整価格のため学習・異常リターンには使わず、調整済み価格とベンチマークは別途取り込みます。
+              1回1銘柄、既定24時間10回まで。yfinanceはAPIキー不要です。提供元の制限を守って取得します。学習用には調整済み終値が必要で、ベンチマークは銘柄詳細から別途取得してください。
             </p>
           </fieldset>
           <fieldset className="provider-options wide">

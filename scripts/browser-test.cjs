@@ -184,6 +184,33 @@ let browser;
   await setExperience(value);
   assert((await page.getByRole('alert').innerText()).includes('外部取得失敗'));
  }
+ // Stock verification is a user action, independent of keyless Yahoo prices.
+ await nav('coverage');
+ await page.getByLabel('銘柄ID・ティッカー',{exact:true}).fill('SYNSET');
+ await page.getByLabel('企業名',{exact:true}).fill('設定フォーム検証用の合成会社');
+ await page.getByLabel('市場',{exact:true}).selectOption('XNYS');
+ await page.getByLabel('ベンチマークのティッカー',{exact:true}).fill('^GSPC');
+ await page.getByRole('button',{name:'銘柄の設定を保存',exact:true}).click();await wait();
+ let configuredStock=await(await context.request.get(base+'/api/stocks/SYNSET')).json();
+ assert.equal(configuredStock.status,'unverified');
+ await page.getByLabel('登録・編集する銘柄',{exact:true}).selectOption('SYNSET');
+ await page.getByLabel('SBI取扱確認状況',{exact:true}).selectOption('confirmed');
+ await page.getByLabel('確認元URL・資料名',{exact:true}).fill('ブラウザテストの合成確認・実際のSBI取扱確認ではありません');
+ await page.getByLabel('確認日時（この端末の時刻）',{exact:true}).fill('2026-01-01T10:00');
+ await page.getByRole('button',{name:'銘柄の設定を保存',exact:true}).click();await wait();
+ configuredStock=await(await context.request.get(base+'/api/stocks/SYNSET')).json();
+ assert.equal(configuredStock.status,'confirmed');
+ let priceRequests=0,benchmarkRequests=0;
+ await page.route('**/api/stocks/SYNSET/prices',async route=>{priceRequests++;await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({count:2,note:'合成応答：調整済み1件・未調整1件'})})});
+ await page.route('**/api/stocks/SYNSET/benchmark/prices',async route=>{benchmarkRequests++;await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({symbol:'^GSPC',count:2,note:'合成応答'})})});
+ await nav('stock/SYNSET');
+ assert(await page.getByRole('button',{name:'yfinanceで株価を取得',exact:true}).isEnabled());
+ await page.getByRole('button',{name:'yfinanceで株価を取得',exact:true}).click();await wait();
+ await page.getByText('合成応答：調整済み1件',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'ベンチマークをyfinanceで取得',exact:true}).click();await wait();
+ await page.getByText('ベンチマーク ^GSPC',{exact:false}).first().waitFor();
+ assert.equal(priceRequests,1);assert.equal(benchmarkRequests,1);
+ await page.unroute('**/api/stocks/SYNSET/prices');await page.unroute('**/api/stocks/SYNSET/benchmark/prices');
  // A local key form is tested with an explicit fake and browser-side metadata mocks.
  // No real key or external inference request is sent by this scenario.
  const fakeKey='gsk_test_only_never_real_00000000000000000000';
@@ -339,6 +366,6 @@ let browser;
   await isolated.close();
  }
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:14,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage','Groq metadata connection success and authentication failure','Groq retry and pending duplicate protection with fake results','related hypothesis candidate hand-off','searchable bundled Docs and read-only OpenAPI','Groq model listing selection manual ID and reset without restart','HTML gateway error guidance','workspace change discards stale article URL'],consoleErrors:errors},null,2));
+ fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:14,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage','Groq metadata connection success and authentication failure','Groq retry and pending duplicate protection with fake results','related hypothesis candidate hand-off','searchable bundled Docs and read-only OpenAPI','Groq model listing selection manual ID and reset without restart','stock setup form and explicit SBI verification edit','keyless yfinance stock and benchmark actions with synthetic responses','HTML gateway error guidance','workspace change discards stale article URL'],consoleErrors:errors},null,2));
  console.log('PASS: 14 screens at 1440px/390px; 3 experiences, persisted display preference, preserved analysis, input, watch, local training, adoption, prediction, pending results and failure states.');
 })().catch(async e=>{console.error(e);if(browser){const p=browser.contexts()[0]?.pages()[0];if(p){console.error('URL',p.url());await p.screenshot({path:path.join(root,'artifacts/failure.png')});fs.writeFileSync(path.join(root,'artifacts/failure.html'),await p.content())}}process.exitCode=1}).finally(async()=>{try{if(browser)await browser.close()}finally{await stopServer()}});

@@ -45,7 +45,7 @@ def schedule(stock, published_at):
             str(h): cal.session_close(cal.session_offset(session, h - 1)).isoformat()
             for h in HORIZONS
         },
-        "condition": "公表時刻基準・反応初日の前営業日終値→各期終値。現地通貨建て。配当込みではない。日中ニュースは既発生の値動きも含むため因果効果とは断定できません。",
+        "condition": "公表時刻基準・反応初日の前営業日終値→各期終値。現地通貨建ての調整済み終値変化率。配当・分割の調整方針は出典に依存し、同じ方針の対象株・ベンチマークが必要。日中ニュースは既発生の値動きも含むため因果効果とは断定できません。",
     }
 
 

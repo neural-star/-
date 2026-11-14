@@ -353,31 +353,60 @@ def sync_news(provider, workspace="real"):
     return status
 
 
-def fetch_prices(symbol, workspace="real"):
+def fetch_prices(symbol, workspace="real", *, benchmark=False):
     if workspace != "real":
         raise DomainError("デモに実データは取り込みません")
+    from .yahoo_prices import provider_symbol
+
     with connect(workspace) as db:
         stock = confirmed_stock(db, symbol)
+        if benchmark:
+            symbol = stock["benchmark"]
+            # A benchmark is not a purchase target and needs no fictitious SBI confirmation.
+            registered = get(db, "indices", symbol) or get(db, "stocks", symbol)
+            stock = {**stock, "symbol": symbol, "price_provider_symbol": None, **(registered or {})}
     try:
-        prices = [
-            PriceIn.model_validate({**p, "symbol": symbol})
-            for p in providers.alpha_prices(stock.get("price_provider_symbol") or symbol)
-        ]
+        fetched = providers.yfinance_prices(
+            provider_symbol(stock), expected_currency=stock["currency"]
+        )
+        prices = []
+        skipped = 0
+        for value in fetched:
+            price = PriceIn.model_validate({**value, "symbol": symbol})
+            cal = calendar(stock["market"], price.session.year)
+            day = price.session.isoformat()
+            if not cal.is_session(day) or ts(price.available_at) < cal.session_close(day):
+                skipped += 1
+                continue
+            prices.append(price)
+        if not prices:
+            raise DomainError(
+                "確定済みの取引日終値がありません。取引終了後に再試行してください。",
+                code="price_data_pending",
+            )
     except DomainError:
         raise
     except Exception as exc:
         error_id = report_exception(
-            exc, "prices_fetch_failed", workspace=workspace, provider="alpha_vantage"
+            exc, "prices_fetch_failed", workspace=workspace, provider="yfinance"
         )
         raise DomainError(
-            "株価取得失敗。提供状況・APIキー・ネットワークを確認してください。",
+            "株価取得失敗。ティッカー・通貨・ネットワーク・Yahooの提供状況を確認してください。",
             code="price_fetch_failed",
             status_code=502,
             error_id=error_id,
         ) from None
     with connect(workspace) as db:
         add_prices(db, prices)
-    return {"count": len(prices), "note": "未調整価格のため学習・異常リターン計算には使用しません"}
+    adjusted = sum(price.adjusted for price in prices)
+    return {
+        "count": len(prices),
+        "adjusted_count": adjusted,
+        "raw_count": len(prices) - adjusted,
+        "skipped_count": skipped,
+        "symbol": symbol,
+        "note": f"調整済み{adjusted}件・未調整{len(prices) - adjusted}件。未調整は学習対象外。取得時点の価格版として保存しました。ベンチマークも同条件で取得してください。",
+    }
 
 
 def prediction_report(db, *, asof=None, persist=False):

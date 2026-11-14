@@ -31,7 +31,7 @@ _STATUS = "unconfigured"
 _WARNING_EMITTED = False
 _CODE = re.compile(r"[A-Za-z][A-Za-z0-9_.:-]{0,95}\Z")
 _ID = re.compile(r"[a-fA-F0-9-]{16,64}\Z")
-_PROVIDERS = {"bbc", "nhk", "groq", "alpha", "alphavantage", "alpha_vantage", "prices"}
+_PROVIDERS = {"bbc", "nhk", "groq", "alpha", "alphavantage", "alpha_vantage", "prices", "yfinance"}
 
 
 def _failed() -> None:

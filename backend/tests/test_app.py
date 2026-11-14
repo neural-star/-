@@ -540,17 +540,24 @@ def test_approved_labels_frozen_and_stock_mapping_guard(client):
         assert not ml.dataset(db, {**STOCK, "benchmark": "OTHER"}, now())
 
 
-def test_price_provider_requires_key_and_keeps_raw_flag(client, monkeypatch):
+def test_price_provider_is_keyless_and_keeps_raw_flag(client, monkeypatch):
     stock(client)
-    assert client.post("/api/stocks/TEST/prices", json={}).status_code == 400
-    monkeypatch.setenv("ALPHAVANTAGE_API_KEY", "test-placeholder")
-    transport = httpx.MockTransport(
-        lambda req: httpx.Response(
-            200,
-            json={"Time Series (Daily)": {"2026-01-05": {"4. close": "110", "5. volume": "1000"}}},
-        )
+    monkeypatch.delenv("ALPHAVANTAGE_API_KEY", raising=False)
+    monkeypatch.setattr(
+        providers,
+        "yfinance_prices",
+        lambda *args, **kwargs: [
+            {
+                "symbol": "TEST",
+                "session": "2026-01-05",
+                "close": 110,
+                "volume": 1000,
+                "adjusted": False,
+                "source": "Yahoo test",
+                "available_at": "2026-01-05T21:00:00Z",
+            }
+        ],
     )
-    monkeypatch.setattr(providers, "client", lambda: httpx.Client(transport=transport))
     r = client.post("/api/stocks/TEST/prices", json={})
     assert r.status_code == 200 and "未調整" in r.json()["note"]
     with connect() as db:

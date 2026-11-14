@@ -210,7 +210,7 @@ def test_provider_alias_preserves_internal_security_id(client, monkeypatch):
     assert client.post("/api/stocks/import", json=[alias]).status_code == 200
     seen = []
 
-    def fetch(symbol):
+    def fetch(symbol, **kwargs):
         seen.append(symbol)
         return [
             {
@@ -223,7 +223,7 @@ def test_provider_alias_preserves_internal_security_id(client, monkeypatch):
             }
         ]
 
-    monkeypatch.setattr(providers, "alpha_prices", fetch)
+    monkeypatch.setattr(providers, "yfinance_prices", fetch)
     assert client.post("/api/stocks/TRACE:XNYS/prices", json={}).status_code == 200
     assert seen == ["TRACE"]
     with connect() as db:

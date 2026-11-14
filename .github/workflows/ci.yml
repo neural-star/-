@@ -235,7 +235,7 @@ jobs:
       - run: npm.cmd --prefix frontend ci --no-audit --no-fund
       - run: npm.cmd --prefix frontend run build
       - name: Native Windows startup, log rotation and process exclusion
-        run: uv run --locked --no-sync pytest -q backend/tests/test_runtime_platform.py backend/tests/test_logging.py backend/tests/test_operations.py
+        run: uv run --locked --no-sync pytest -q backend/tests/test_runtime_platform.py backend/tests/test_logging.py backend/tests/test_operations.py backend/tests/test_yfinance_prices.py
 
   # Preserve a single required-check name when the checks above run separately.
   test:

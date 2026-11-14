@@ -60,7 +60,9 @@ class StockIn(BaseModel):
     @model_validator(mode="after")
     def verified(self):
         if self.status == "confirmed" and (
-            not self.verification_source or not self.verified_at or self.verified_at.tzinfo is None
+            not self.verification_source.strip()
+            or not self.verified_at
+            or self.verified_at.tzinfo is None
         ):
             raise ValueError("取扱確認元とタイムゾーン付き確認日時が必要です")
         if self.verified_at and (

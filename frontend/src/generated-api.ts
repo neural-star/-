@@ -448,6 +448,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/stocks/{symbol}/benchmark/prices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Fetch Benchmark Prices */
+    post: operations["fetch_benchmark_prices_api_stocks__symbol__benchmark_prices_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/local/analyze": {
     parameters: {
       query?: never;
@@ -2127,6 +2144,39 @@ export interface operations {
     };
   };
   fetch_prices_api_stocks__symbol__prices_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-workspace"?: string;
+      };
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  fetch_benchmark_prices_api_stocks__symbol__benchmark_prices_post: {
     parameters: {
       query?: never;
       header?: {

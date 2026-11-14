@@ -1,4 +1,4 @@
-"""All network I/O lives here. Local ML never imports this module."""
+"""External provider boundary. Local ML never imports this module."""
 
 import hashlib
 import ipaddress
@@ -621,34 +621,8 @@ def groq(news, stocks):
     }
 
 
-def alpha_prices(symbol):
-    key = os.environ.get("ALPHAVANTAGE_API_KEY")
-    if not key:
-        raise DomainError("ALPHAVANTAGE_API_KEYが未設定です")
-    with client() as c:
-        data = read_json(
-            c,
-            "GET",
-            "https://www.alphavantage.co/query",
-            params={
-                "function": "TIME_SERIES_DAILY",
-                "symbol": symbol,
-                "outputsize": "compact",
-                "apikey": key,
-            },
-        )
-    series = data.get("Time Series (Daily)")
-    if not isinstance(series, dict) or not series:
-        raise DomainError("価格を取得できません。API枠・銘柄対応・プランを確認してください。")
-    return [
-        {
-            "symbol": symbol,
-            "session": day,
-            "close": float(p["4. close"]),
-            "volume": float(p["5. volume"]),
-            "adjusted": False,
-            "source": "Alpha Vantage TIME_SERIES_DAILY (未調整)",
-            "available_at": datetime.now(timezone.utc).isoformat(),
-        }
-        for day, p in list(series.items())[:100]
-    ]
+def yfinance_prices(symbol, *, expected_currency=None):
+    """Lazy, replaceable price adapter; no network during module import."""
+    from .yahoo_prices import fetch
+
+    return fetch(symbol, expected_currency=expected_currency)

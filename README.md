@@ -136,7 +136,6 @@ bash scripts/dev.sh
 |---|---|---|
 | `GROQ_API_KEY` | `api.groq.com` への記事分析リクエスト | Groq分析のみ |
 | `GROQ_MODEL` | モデルID。既定 `llama-3.3-70b-versatile` | 任意。利用可能なIDを公式資料で確認 |
-| `ALPHAVANTAGE_API_KEY` | `www.alphavantage.co` の日次終値 | 自動価格取得のみ |
 | `NI_EMBEDDING_MODEL` | 導入済みローカル多言語モデルの**絶対ディレクトリ** | 意味検索のみ |
 | `NI_TRUSTED_ORIGIN` | Codespacesなどの認証付き転送URLの正確なHTTPSオリジン（末尾/なし）。[説明](docs/UPDATING.md) | 通常ローカル起動は不要 |
 | `NI_DATA_DIR` | DBの保存先。既定は起動フォルダーの `.data` | 任意 |
@@ -146,10 +145,16 @@ bash scripts/dev.sh
 
 ## SBI取扱銘柄の株価と関連銘柄の自動選択
 
+今回の変更と検証は [yfinanceへの切替記録](docs/YFINANCE_2026_11.md) にまとめています。
+
 SBI証券の口座・価格サービスへ直接接続する機能はありません。SBIで取扱いを確認した銘柄リストを「対象市場」へ登録し、株価は次のいずれかで用意します。
 
-1. **表示用の日次終値**：`ALPHAVANTAGE_API_KEY` を環境変数に設定して再起動し、確認済み銘柄の詳細で「Alpha Vantageから価格を取得」を押します。対応市場・銘柄・利用枠は契約に依存します。プロバイダー側の識別子が異なる場合は `price_provider_symbol` を指定します。
-2. **学習・異常リターン用**：利用権のある調整済み終値と同市場・同じ調整方針のベンチマークをCSV/JSONで取り込みます。SBI等の書き出しデータも項目と利用条件を確認して所定書式に変換してください。Alpha Vantageの現在の取得は未調整終値なので、そのまま学習に使いません。
+1. **銘柄を登録**：「対象市場」の「銘柄とSBI取扱状況をフォームで設定」で、企業名・ティッカー・市場・通貨・業種・ベンチマークを入力します。SBI公式情報で確認した場合だけ「公式情報で取扱確認済み」を選び、確認元URL/資料名と実際の確認日時を入力して保存します。期限切れ・未確認は分析対象外です。既存銘柄は編集の選択欄から更新できます。CSV/JSON一括取り込みも残しています。
+2. **株価を取得**：銘柄詳細で「yfinanceで株価を取得」を押します。APIキーは不要です。日本株の4桁コードには `.T` を補完します。その他の表記や市場では `price_provider_symbol` にYahooのティッカーを指定できます（例：7203.T、AAPL、0700.HK。書式例であり取扱確認ではありません）。
+3. **ベンチマークを取得**：同じ画面の「ベンチマークをyfinanceで取得」を押します。benchmarkにはYahooで取得できる系列のIDを指定するか、登録済み指標・銘柄の価格取得用ティッカーを使用します。ベンチマークを取得するために架空のSBI取扱確認を登録する必要はありません。
+4. **価格の条件を確認**：提供元の `Adj Close` がある有効な行だけ配当・分割調整済みとして扱い、列がない行は `Close` の未調整価格と明示します。未調整は学習に使いません。対象とベンチマークで市場・通貨・調整方針を揃えてください。CSV/JSONの取り込みも使えます。
+
+最大2年の履歴を要求し、確定済みの取引日だけ保存します。`available_at` は取得時刻であり、過去の価格を今日取得しても当時利用できた情報とは扱いません。過去の価格版・保存予測は書き換えません。調整済み価格が取得できても採用モデルや十分な学習事例がなければ予測は表示しません。Yahooには遡及修正があり、独立した市場データとの照合・企業行動の完全性は保証しません。
 
 関連銘柄は、登録した取扱確認済み銘柄から記事中の企業名・ティッカー・指定銘柄を照合します。Groqも確認済み候補から文脈に基づく影響仮説を提案します。最大100銘柄を送信し、記事との照合候補を優先します。新しい分析は対象母集団数と省略の有無を記録します。全世界の銘柄を自動発見・登録する機能ではありません。
 
@@ -186,17 +191,17 @@ bash scripts/dev.sh
 |---|---|---|
 | [BBC Business RSS](https://feeds.bbci.co.uk/news/business/rss.xml) | 公開RSS、キー不要、記事タイトル/フィード要約/原文リンクを保存 | [BBC利用条件](https://www.bbc.co.uk/usingthebbc/terms/) を確認。フィードの公開は転載・商用利用の包括許諾ではありません |
 | [NHK経済RSS](https://news.web.nhk/n-data/conf/na/rss/cat5.xml) | 公開RSS、キー不要 | [NHK RSS案内](https://www.nhk.or.jp/toppage/rss/index.html) と利用条件を確認。配信停止・URL変更時は手動入力可能 |
-| [Alpha Vantage](https://www.alphavantage.co/documentation/#daily) | `TIME_SERIES_DAILY`、無料APIキー枠を想定、compact最大直近100日 | [サポート/料金](https://www.alphavantage.co/support/#api-key) を確認。無料枠は公開案内で日25回の制約があります。定期取得は1回1銘柄・既定24時間10試行までに制限。手動取得や他アプリの利用分も考慮してください。取得できる市場・権利・最新の上限はプラン次第 |
+| [yfinance / Yahoo Finance](https://ranaroussi.github.io/yfinance/) | APIキー不要。最大2年の日次履歴。Adj Closeがある場合のみ調整済み | 非公式の研究・教育用ライブラリ。ソフトウェアはApache-2.0、価格データの権利は別です。[Yahooの規定](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html)を確認。提供変更・取得制限・429に対応し、失敗を表示します |
 | 調整済み価格・銘柄リストCSV/JSON | ユーザーが利用権と品質を確認して取り込み | 出典、利用可能時刻、調整条件が必須。SBIログイン・スクレイピングは行いません |
 | [Groq](https://console.groq.com/docs/overview) | 設定したモデルとプランの料金・レート枠に依存 | キーを設定した場合のみ利用。モデル廃止・枠超過・エラーは画面に表示 |
 
-Alpha Vantageの無料日次系列は**未調整**として保存します。チャートには使いますが、分割等の混入を防ぐため学習/異常リターンには使いません。有料の調整済みAPIを無料と仮定していません。学習は同じ調整方針の対象株・ベンチマークの正当なデータを手動で用意してください。
+以前のAlpha Vantage価格と予測は保持しますが、新しい取得はyfinanceです。`ALPHAVANTAGE_API_KEY` は不要で使用しません。yfinanceのキャッシュ（Yahooセッション情報を含む）は `.data/yfinance-cache` 配下です。APIキーやデータをGitへ登録せず、Yahooの利用条件・取得頻度を守ってください。
 
-2026年11月11日07:07 JSTに公開RSSを再検証し、BBC48件・NHK100件と最新記事の更新を確認しました。NHK公式案内に従いNHK ONEの新RSSへ変更しました。取得成功は保存・転載・AI送信の包括許諾を意味しません。Alpha Vantage公式案内の日25回枠も確認しましたが、料金・提供条件は変更され得るため、利用前に契約条件を確認してください。Groq・価格APIの実アカウント疎通と実市場の予測精度は未確認です。
+2026年11月11日07:07 JSTに公開RSSを再検証し、BBC48件・NHK100件と最新記事の更新を確認しました。NHK公式案内に従いNHK ONEの新RSSへ変更しました。取得成功は保存・転載・AI送信の包括許諾を意味しません。このRSS検証は株価やGroqの疎通を証明しません。現在の価格取得元はyfinanceへ変更しています。実市場での予測精度は未確認です。
 
 ### クラウドの通信許可
 
-ライブ取得には、必要な機能に応じて `feeds.bbci.co.uk`、`www3.nhk.or.jp`、`www.nhk.or.jp`、`news.web.nhk`、`www.bbc.com`、`www.bbc.co.uk`、`api.groq.com`、`www.alphavantage.co` へのHTTPS許可が必要です。意味検索のモデル導入だけはHugging Faceの配布先とリダイレクト先も別途必要です。推論・学習時には不要です。
+ライブ取得には、必要な機能に応じて `feeds.bbci.co.uk`、`www3.nhk.or.jp`、`www.nhk.or.jp`、`news.web.nhk`、`www.bbc.com`、`www.bbc.co.uk`、`api.groq.com`、`query1.finance.yahoo.com`、`query2.finance.yahoo.com`、`fc.yahoo.com`（Yahooの認証・リダイレクト先を含む） へのHTTPS許可が必要です。意味検索のモデル導入だけはHugging Faceの配布先とリダイレクト先も別途必要です。推論・学習時には不要です。
 
 ## 手動取り込み形式
 
@@ -287,7 +292,7 @@ Python依存関係はルートの `pyproject.toml` と `uv.lock` で管理しま
 uv run --locked --no-sync python scripts/check_providers.py
 ```
 
-Groqと価格APIを各1回試す場合のみ `--include-paid` を付けます。キーが必要で、APIの料金・利用枠を消費する可能性があります。結果は `artifacts/provider-checks.json`。モデル本体のダウンロードや実推論はこの検査では行いません。
+Groqを試す場合のみ `--include-paid` を付けます（キーと利用枠が必要）。yfinance価格の実取得は `--include-prices --symbol 7203.T` で別途指定します（キー不要、Yahoo側の制限に従います）。結果は `artifacts/provider-checks.json`。モデル本体のダウンロードや実推論はこの検査では行いません。
 
 ## バックアップと復元
 

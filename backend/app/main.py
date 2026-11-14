@@ -307,6 +307,11 @@ def fetch_prices(symbol: str, x_workspace: str = Header("real")):
     return services.fetch_prices(symbol, workspace(x_workspace))
 
 
+@app.post("/api/stocks/{symbol}/benchmark/prices")
+def fetch_benchmark_prices(symbol: str, x_workspace: str = Header("real")):
+    return services.fetch_prices(symbol, workspace(x_workspace), benchmark=True)
+
+
 @app.post("/api/local/analyze")
 def analyze(item: AnalyzeIn, x_workspace: str = Header("real")):
     with connect(workspace(x_workspace)) as db:
@@ -620,7 +625,7 @@ def dashboard_data(mode, *, legacy=False):
             "price_count": db.execute("SELECT count(*) FROM prices").fetchone()[0],
             "providers": {
                 "groq": bool(get_groq_key()),
-                "prices": bool(os.environ.get("ALPHAVANTAGE_API_KEY")),
+                "prices": True,
                 "semantic_configured": bool(os.environ.get("NI_EMBEDDING_MODEL")),
                 "feeds": list(providers.FEEDS),
             },

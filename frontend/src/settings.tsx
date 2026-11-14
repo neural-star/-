@@ -35,9 +35,9 @@ export function SettingsView({
               "GROQ_API_KEY / GROQ_MODEL",
             ],
             [
-              "Alpha Vantage",
-              state.providers.prices ? "キー設定済み（接続は取得時に確認）" : "未設定",
-              "ALPHAVANTAGE_API_KEY",
+              "yfinance / Yahoo Finance",
+              "APIキー不要（接続は取得時に確認）",
+              "銘柄詳細から取得・Yahooティッカーを使用",
             ],
             [
               "意味検索",
@@ -107,8 +107,8 @@ export function SettingsView({
       <OperationsView run={run} stocks={state.stocks} />
       <Panel title="データソースと取り込み">
         <p className="muted">
-          BBC Business RSS / NHK経済RSS（キー不要、原文全文の再配信なし）、Alpha Vantage
-          日次終値（キー必要）、出典付きCSV/JSONに対応しています。取得ボタン、または有効化した定期取得で外部に接続します。
+          BBC Business RSS /
+          NHK経済RSS（キー不要、原文全文の再配信なし）、yfinanceによるYahoo日次終値（キー不要）、出典付きCSV/JSONに対応しています。取得ボタン、または有効化した定期取得で外部に接続します。
         </p>
         <p className="small muted spaced">
           学習用の調整済み終値と同一市場のベンチマークは、ご自身で利用権のあるデータを取り込んでください。SBI取扱リストも確認元と期限を記録して管理します。

@@ -1,3 +1,5 @@
+import { TrainingProgress } from "../training-progress";
+import { LearningReviewPanel } from "../learning-review";
 import { BeginnerGuide, ExperienceDetails, ProfessionalNote } from "../experience-guide";
 import { useExperience } from "../experience";
 import { CATEGORIES as cats } from "../contracts";
@@ -110,6 +112,8 @@ export function TrainingView({
           rows={cats.map((c) => [c, state.learning_counts_by_category?.[c] ?? 0])}
         />
       </Panel>
+      <TrainingProgress key={symbol + state.asof} symbol={symbol} revision={state.asof} run={run} />
+      <LearningReviewPanel key={symbol} symbol={symbol} run={run} refresh={refresh} />
       <Panel
         title={
           experience === "beginner" ? "学習した方法と、使えるかの確認" : "モデルのバージョンと評価"

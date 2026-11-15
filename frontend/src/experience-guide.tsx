@@ -56,8 +56,10 @@ export function BeginnerGuide({
           <li className="experience-step">
             <span className="experience-step-index">4</span>
             <div>
-              <Link to="local">予測を記録して、後から比べる</Link>
-              <p>データと評価条件が揃った場合だけ予測を保存できます。</p>
+              <Link to="local">過去の反応を比較して記録する</Link>
+              <p>
+                採用前は参考分布と類似事例を調べます。条件を満たした採用モデルがある場合だけ予測を保存できます。
+              </p>
             </div>
           </li>
         </ol>

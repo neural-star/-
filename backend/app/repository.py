@@ -263,6 +263,20 @@ def article_candidates(
     return [json.loads(row[0]) for row in rows]
 
 
+def next_article_availability(db: sqlite3.Connection, before: str, asof: str) -> float | None:
+    """Conservative next boundary for a fixed publication-before query.
+
+    Versions of excluded articles can shorten a cache window, never extend it.
+    Exact projections already use these epoch timestamps for eligibility.
+    """
+    row = db.execute(
+        """SELECT min(max(feature_at,published_at)) FROM news_index
+           WHERE published_at<? AND max(feature_at,published_at)>?""",
+        (_stamp(before), _stamp(asof)),
+    ).fetchone()
+    return row[0]
+
+
 def recent_records(
     db: sqlite3.Connection, kind: str, limit: int = 50, offset: int = 0
 ) -> list[dict[str, Any]]:

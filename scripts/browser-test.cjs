@@ -54,6 +54,21 @@ let browser;
  fs.mkdirSync(path.join(root,'artifacts'),{recursive:true});
  const initialDocument=await page.goto(base);assert.equal(initialDocument.headers()['cache-control'],'no-store');await wait();assert((await page.locator('body').innerText()).includes('保存ニュース'));assert.equal(await page.locator('.story').count(),0);
  assert.equal(await experienceSelect().inputValue(),'standard');
+ // A clipped offscreen skip link must still appear through keyboard navigation.
+ const skipLink=page.getByRole('link',{name:'本文へ移動',exact:true});
+ assert.equal(await skipLink.evaluate(element=>element===document.activeElement),false);
+ assert.equal(await skipLink.evaluate(element=>getComputedStyle(element).clipPath),'inset(100%)');
+ let reachedSkip=false;
+ for(let index=0;index<40;index++){
+  await page.keyboard.press('Shift+Tab');
+  if(await skipLink.evaluate(element=>element===document.activeElement)){reachedSkip=true;break}
+ }
+ assert(reachedSkip,'skip link must remain reachable with keyboard Tab navigation');
+ assert.equal(await skipLink.evaluate(element=>getComputedStyle(element).clipPath),'none');
+ assert((await skipLink.boundingBox()).y>=0);
+ await page.keyboard.press('Enter');
+ assert(await page.locator('#main-content').evaluate(element=>element===document.activeElement));
+ assert.equal(await skipLink.evaluate(element=>getComputedStyle(element).clipPath),'inset(100%)');
  await shot('desktop-real-empty');
  await page.getByRole('button',{name:'ニュース入力',exact:true}).click();await wait();
  await page.getByLabel('ニュースタイトル',{exact:true}).fill('ブラウザテスト：半導体受注の変化');
@@ -94,6 +109,100 @@ let browser;
  // The built-in small demo must fail the actual conservative gate honestly.
  assert((await page.locator('body').innerText()).match(/不足|最低|必要/));
  assert(await page.getByRole('button',{name:'改善を確認して採用',exact:true}).isDisabled());
+ // Read-only readiness must expose the real gate without spending evaluation budget.
+ const demoHeaders={'X-Workspace':'demo'};
+ const demoGet=async endpoint=>{const response=await context.request.get(base+'/api'+endpoint,{headers:demoHeaders});assert.equal(response.status(),200,await response.text());return response.json()};
+ const readinessPanel=page.getByRole('heading',{name:'採用までの準備状況',exact:true}).locator('../..');
+ await readinessPanel.getByText('データ・評価期間を蓄積中',{exact:true}).waitFor();
+ assert.equal(await readinessPanel.getByRole('progressbar').count(),7);
+ assert((await readinessPanel.innerText()).includes('760'));
+ const readinessBefore=await demoGet('/training/readiness/DEMO');
+ const modelsBeforePreflight=await demoGet('/models?limit=100');
+ const learningBeforeReview=await demoGet('/export');
+ assert.equal(readinessBefore.status,'data_accumulating');assert.equal(readinessBefore.adoption_eta,null);
+ assert(readinessBefore.checks.some(check=>check.code==='blocks'&&!check.passed));
+ await readinessPanel.getByRole('button',{name:'準備状況を再確認',exact:true}).click();await wait();
+ let readinessAttempts=0;
+ await page.route('**/api/training/readiness/DEMO',async route=>{
+  readinessAttempts++;
+  if(readinessAttempts===1)await route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'準備状況の取得失敗・ブラウザテスト専用'})});
+  else await route.continue();
+ });
+ await readinessPanel.getByRole('button',{name:'準備状況を再確認',exact:true}).click();await wait();
+ await readinessPanel.getByText('準備状況を取得できませんでした。',{exact:false}).waitFor();
+ assert((await page.getByRole('alert').innerText()).includes('ブラウザテスト専用'));
+ await readinessPanel.getByRole('button',{name:'準備状況を再確認',exact:true}).click();await wait();
+ await readinessPanel.getByText('データ・評価期間を蓄積中',{exact:true}).waitFor();
+ assert.equal(readinessAttempts,2);await page.unroute('**/api/training/readiness/DEMO');
+ const readinessAfter=await demoGet('/training/readiness/DEMO');
+ assert.deepEqual(readinessAfter.campaign,readinessBefore.campaign);
+ assert.deepEqual((await demoGet('/models?limit=100')).items,modelsBeforePreflight.items);
+ assert.deepEqual((await demoGet('/export')).learning,learningBeforeReview.learning);
+ // Add one explicitly synthetic historical attestation; never delete existing learning data.
+ const historicalExample=learningBeforeReview.news.filter(article=>article.source==='合成デモ').sort((a,b)=>a.published_at.localeCompare(b.published_at))[5];
+ const reviewTitle='【合成 E2E】学習レビューの手動品質確認用ニュース';
+ const addedReviewNews=await context.request.post(base+'/api/news',{headers:demoHeaders,data:{title:reviewTitle,body:'DEMO 半導体 AI 受注増加。独立した実データではない合成ブラウザ検証記事。',source:'合成 E2E レビュー検証',published_at:historicalExample.published_at,historical_available_at:historicalExample.published_at,provenance_source:'隔離ブラウザテスト専用の合成入手根拠。実ニュースの来歴ではありません。',symbols:['DEMO'],category:'半導体・AI',country:'米国'}});
+ assert.equal(addedReviewNews.status(),200,await addedReviewNews.text());
+ const reviewNews=await addedReviewNews.json();
+ const reviewPanel=page.getByRole('heading',{name:'学習事例のレビュー待ち一覧',exact:true}).locator('../..');
+ const scanPage=async buttonName=>{
+  const response=page.waitForResponse(result=>result.url().endsWith('/api/learning-review/scan')&&result.request().method()==='POST');
+  await reviewPanel.getByRole('button',{name:buttonName,exact:true}).click();const result=await(await response).json();await wait();return result;
+ };
+ let scanned=await scanPage('レビュー候補を抽出');
+ assert.equal(scanned.processed_news,100);assert.equal(scanned.has_more,true);
+ let scannedPages=1;
+ while(scanned.has_more&&scannedPages<10){scanned=await scanPage('次の100記事を確認');scannedPages++}
+ assert(scannedPages>=2);assert.equal(scanned.has_more,false);
+ assert.deepEqual((await demoGet('/export')).learning,learningBeforeReview.learning);
+ assert.deepEqual((await demoGet('/training/readiness/DEMO')).campaign,readinessBefore.campaign);
+ await reviewPanel.getByRole('combobox',{name:'確認候補の状態',exact:true}).selectOption('blocked');await wait();
+ assert(await reviewPanel.locator('article').count()>0);
+ assert.equal(await reviewPanel.getByRole('button',{name:'品質を確認して登録',exact:true}).count(),0);
+ await reviewPanel.getByRole('combobox',{name:'確認候補の状態',exact:true}).selectOption('ready');await wait();
+ const reviewCard=()=>reviewPanel.locator('article').filter({hasText:reviewTitle});
+ await reviewCard().getByText('機械条件OK・人の確認待ち',{exact:true}).waitFor();
+ const reviewQueue=await demoGet('/learning-review?status=ready&limit=100&symbol=DEMO');
+ const readyCandidate=reviewQueue.items.find(candidate=>candidate.news_id===reviewNews.id);
+ assert(readyCandidate);assert.equal(readyCandidate.outcomes_complete_count,6);
+ assert(readyCandidate.checks.every(check=>check.passed));
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:1000});await assertFits('training readiness and review at '+width);
+  await readinessPanel.screenshot({path:path.join(root,'artifacts',(width===390?'mobile':'desktop')+'-training-readiness.png')});
+  await reviewPanel.screenshot({path:path.join(root,'artifacts',(width===390?'mobile':'desktop')+'-learning-review.png')});
+ }
+ await page.setViewportSize({width:1440,height:1000});
+ const missingAttestation=await context.request.post(base+'/api/learning-review/'+encodeURIComponent(readyCandidate.id)+'/decision',{headers:demoHeaders,data:{decision:'approve',quality:1}});
+ assert.equal(missingAttestation.status(),400);
+ const approveReview=()=>reviewCard().getByRole('button',{name:'品質を確認して登録',exact:true});
+ assert(await approveReview().isDisabled());
+ await reviewCard().getByRole('checkbox',{name:'この記事・価格・来歴の品質を自分で確認しました',exact:true}).check();
+ assert(await approveReview().isDisabled());
+ await reviewCard().getByRole('checkbox',{name:'この記事・価格・来歴の品質を自分で確認しました',exact:true}).uncheck();
+ await reviewCard().getByRole('spinbutton',{name:'品質スコア（利用者の申告・自動採点ではありません）',exact:true}).fill('0.95');
+ assert(await approveReview().isDisabled());
+ await reviewCard().getByRole('button',{name:'候補から除外',exact:true}).click();await wait();
+ await reviewPanel.getByRole('combobox',{name:'確認候補の状態',exact:true}).selectOption('excluded');await wait();
+ await reviewCard().getByText('除外中',{exact:true}).waitFor();
+ await reviewCard().getByRole('button',{name:'再確認へ戻す',exact:true}).click();await wait();
+ await reviewPanel.getByRole('combobox',{name:'確認候補の状態',exact:true}).selectOption('ready');await wait();
+ assert(await approveReview().isDisabled());
+ await reviewCard().getByRole('checkbox',{name:'この記事・価格・来歴の品質を自分で確認しました',exact:true}).check();
+ assert(await approveReview().isDisabled());
+ await reviewCard().getByRole('spinbutton',{name:'品質スコア（利用者の申告・自動採点ではありません）',exact:true}).fill('0.95');
+ assert(await approveReview().isEnabled());
+ await approveReview().click();await wait();
+ await reviewPanel.getByRole('combobox',{name:'確認候補の状態',exact:true}).selectOption('approved');await wait();
+ await reviewCard().getByText('学習登録済み',{exact:true}).waitFor();
+ assert.equal(await reviewCard().getByRole('button',{name:'候補から除外',exact:true}).count(),0);
+ const learningAfterReview=await demoGet('/export');
+ assert.equal(learningAfterReview.learning.length,learningBeforeReview.learning.length+1);
+ for(const previous of learningBeforeReview.learning){assert.deepEqual(learningAfterReview.learning.find(row=>row.news_id===previous.news_id&&row.symbol===previous.symbol),previous)}
+ const approvedLearning=learningAfterReview.learning.find(row=>row.news_id===reviewNews.id&&row.symbol==='DEMO');
+ assert.equal(approvedLearning.quality,0.95);assert.equal(approvedLearning.review_source,'explicit_human_review');
+ assert.equal(approvedLearning.outcome_snapshot.outcomes.length,6);
+ assert.deepEqual((await demoGet('/training/readiness/DEMO')).campaign,readinessBefore.campaign);
+ await reviewPanel.getByRole('combobox',{name:'確認候補の状態',exact:true}).selectOption('');await wait();
  const fixture=spawnSync('uv',['run','--project',root,'--locked','--no-sync','python','scripts/browser-fixture.py','--data-dir',dir],{cwd:root,env,encoding:'utf8'});
  assert.equal(fixture.status,0,fixture.stderr+fixture.stdout);
  await page.reload();await wait();await page.getByRole('combobox',{name:'対象銘柄',exact:true}).selectOption('DEMO');
@@ -318,6 +427,7 @@ let browser;
   await search.fill('見つからないテスト語句');
   await page.getByText('一致するガイドがありません。',{exact:false}).waitFor();
   await search.fill('');
+  await page.getByRole('heading',{name:'学習の準備状況と候補の品質確認',exact:true}).waitFor();
   await page.getByRole('button',{name:'API定義を読み込む',exact:true}).click();
   await page.getByText('/api/credentials/groq/check',{exact:true}).waitFor();
   await assertFits('Docs API '+width);await shot(width===390?'mobile-docs':'desktop-docs');
@@ -366,6 +476,6 @@ let browser;
   await isolated.close();
  }
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:14,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage','Groq metadata connection success and authentication failure','Groq retry and pending duplicate protection with fake results','related hypothesis candidate hand-off','searchable bundled Docs and read-only OpenAPI','Groq model listing selection manual ID and reset without restart','stock setup form and explicit SBI verification edit','keyless yfinance stock and benchmark actions with synthetic responses','HTML gateway error guidance','workspace change discards stale article URL'],consoleErrors:errors},null,2));
+ fs.writeFileSync(path.join(root,'artifacts/browser-results.json'),JSON.stringify({passed:true,widths:[1440,390],pages:14,experiences:['beginner','standard','professional'],scenarios:['manual news','missing API key','watch persistence','isolated demo','small-demo data insufficiency','keyboard skip link remains reachable when visually clipped','read-only training gate progress and evaluation budget','readiness failure and retry without spending budget','explicit paged review discovery without auto-registration','human attestation and score required for review approval','review exclusion and restoration','review approval preserves existing learning snapshots','synthetic fixture genuine training and adoption','prediction save','pending actuals','history and learning approval','timeline','mobile navigation','external fetch failure','article provenance','server search pagination','opt-in operations','SQLite backup','walk-forward diagnostics','experience selection and analysis preservation','experience reload and workspace persistence','experience cross-tab synchronization','three experiences at desktop/mobile','advanced beginner route access','invalid and unavailable preference storage','failure notices survive experience switch','masked runtime key form with fake metadata','runtime key form clears input and avoids browser storage','Groq metadata connection success and authentication failure','Groq retry and pending duplicate protection with fake results','related hypothesis candidate hand-off','searchable bundled Docs and read-only OpenAPI','Groq model listing selection manual ID and reset without restart','stock setup form and explicit SBI verification edit','keyless yfinance stock and benchmark actions with synthetic responses','HTML gateway error guidance','workspace change discards stale article URL'],consoleErrors:errors},null,2));
  console.log('PASS: 14 screens at 1440px/390px; 3 experiences, persisted display preference, preserved analysis, input, watch, local training, adoption, prediction, pending results and failure states.');
 })().catch(async e=>{console.error(e);if(browser){const p=browser.contexts()[0]?.pages()[0];if(p){console.error('URL',p.url());await p.screenshot({path:path.join(root,'artifacts/failure.png')});fs.writeFileSync(path.join(root,'artifacts/failure.html'),await p.content())}}process.exitCode=1}).finally(async()=>{try{if(browser)await browser.close()}finally{await stopServer()}});

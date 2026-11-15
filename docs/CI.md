@@ -9,14 +9,15 @@
 | workflow-lint | チェックサムを検証したactionlintでワークフロー構文・式を検査 |
 | backend | `uv sync --locked`、依存関係の整合性、Python回帰テスト |
 | frontend | `npm ci`、TypeScript検査、Viteビルド |
-| quality | Ruffのlint/format、pyright、ESLint、Prettier、strict TypeScript検査、API型の同期確認 |
+| quality | Ruffのlint/format、API境界のB/UP/SIM追加検査、pyright、ESLint、Prettier、strict TypeScript、Vitest単体テスト、API型の同期確認 |
 | dependency-audit | ロックされたPythonの本番・開発・semantic、npmの本番・全依存を分けて既知の脆弱性を監査 |
 | browser | 上のテスト・ビルド成功後、同じ実行のビルド成果物を使いChromiumでデスクトップ／モバイルの操作を検査 |
+| windows-runtime | PowerShellで導入・ビルド、Windows起動・ロック・ログ・バックアップ・株価・API境界を検査 |
 | test | 全ジョブの成功を集約。既存の必須チェック名 `test` を維持 |
 
 使用するActionsはNode.js 24対応版をフルコミットSHAで固定しています。Dependabotはこの固定参照の更新PRも作成します。
 
-全ジョブのOSは `ubuntu-24.04` に固定しています。Playwright 1.56.1はUbuntu 26.04に対応していないため、`ubuntu-latest` の更新によってブラウザー導入が失敗しました。今後OSを変更する場合は、Playwrightの対応OSとセットで検証してください。ブラウザーは固定済みnpm依存に対応するものを `npx --no-install playwright install --with-deps chromium` で導入します。
+LinuxジョブのOSは `ubuntu-24.04` に固定し、ネイティブWindows検証は `windows-latest` を使います。Playwright 1.56.1はUbuntu 26.04に対応していないため、`ubuntu-latest` の更新によってブラウザー導入が失敗しました。今後OSを変更する場合は、Playwrightの対応OSとセットで検証してください。ブラウザーは固定済みnpm依存に対応するものを `npx --no-install playwright install --with-deps chromium` で導入します。
 
 テスト用サーバーは隔離DBを使用し、APIキーを渡さずに起動します。起動待ちは最大30秒で、起動失敗はログに記録し、終了時はサーバーの停止も待ちます。ライブRSS、有料API呼び出しやモデル重みのダウンロードはCIでは実行しません。依存関係の導入と監査データベース照会には外部通信が必要です。
 
@@ -45,6 +46,7 @@ Dependabotの更新確認・セキュリティアラートはそれぞれGitHub�
 
 ```bash
 uv run --locked --no-sync ruff check backend scripts
+uv run --locked --no-sync ruff check --select B,UP,SIM backend/app/api_dependencies.py backend/app/news_api.py backend/app/stock_api.py backend/tests/test_api_boundaries.py
 uv run --locked --no-sync ruff format --check backend scripts
 uv run --locked --no-sync pyright
 uv run --locked --no-sync pytest -q
@@ -52,6 +54,7 @@ cd frontend
 npm run lint
 npm run format:check
 npm run typecheck
+npm run test:unit
 npm run build
 npm audit --omit=dev
 npm audit
@@ -65,6 +68,8 @@ uv run --locked --no-sync pip-audit --requirement /tmp/ni-production.txt --requi
 ```
 
 結果0件は照会時点の既知の脆弱性データベースに対する結果であり、未知の脆弱性や設定不備の不存在を保証しません。監査サービスへの接続失敗を検出0件として扱わず、失敗理由を記録して再実行してください。
+
+TestClientは開発依存の `httpx2` を利用します。従来の `httpx` は外部取得の本番依存として維持します。Starletteの非推奨警告をpytestでエラーにし、旧TestClient経路への逆戻りを検出します。
 
 ## Windowsネイティブ実行
 

@@ -3,13 +3,14 @@ import json
 import os
 import sqlite3
 import threading
+from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
 
-def now():
+def now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
@@ -33,7 +34,7 @@ _SCHEMA_LOCK = threading.RLock()
 
 
 @contextmanager
-def connect(workspace="real"):
+def connect(workspace: str = "real") -> Iterator[sqlite3.Connection]:
     if workspace not in ("real", "demo"):
         raise ValueError("Unknown workspace")
     root = Path(os.environ.get("NI_DATA_DIR", ".data")).resolve()

@@ -5,6 +5,7 @@ Artifacts are JSON coefficients/vocabulary, never externally supplied pickle fil
 import hashlib
 import importlib
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -13,13 +14,15 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import Ridge
 
 from . import model_evaluation as evaluation
-from .cache import cached_value, fingerprint, store_cached
+from .cache import cached_value, fingerprint, revision_token, store_cached
 from .classification import (
     CATEGORIES as CATEGORIES,
 )
 from .classification import (
     CLASSIFIER_VERSION,
     resolve_annotation,
+    resolve_annotations,
+    retrospective_annotation,
 )
 from .classification import (
     classify as classify,
@@ -33,7 +36,7 @@ from .classification import (
 from .db import all_records, get, put, settings, uid
 from .errors import DomainError
 from .market import HORIZONS, actuals, ts
-from .repository import article_candidates
+from .repository import article_candidates, next_article_availability
 
 
 def content(news):
@@ -116,42 +119,86 @@ _MODEL_DIGESTS = {}
 
 
 def similar(db, news, asof):
+    cutoff = ts(asof)
+    model_id = (
+        _model_digest(None)
+        if os.environ.get("NI_EMBEDDING_MODEL")
+        else "char-tfidf-query-corpus-v2"
+    )
+    revisions = (revision_token(db, "news"), revision_token(db, "classification_annotations"))
+    # A forward-moving now can reuse the exact same visible corpus. Do not round
+    # time: a future article or annotation can become available one microsecond
+    # later. Revision counters catch inserts/edits between calls.
+    lookup_key = fingerprint("similarity-window-v1", CLASSIFIER_VERSION, model_id, news, revisions)
+    lookup = cached_value(db, "similarity_lookup", lookup_key)
+    if (
+        lookup
+        and ts(lookup["valid_from"]) <= cutoff
+        and (lookup["valid_until"] is None or cutoff < ts(lookup["valid_until"]))
+    ):
+        cached = cached_value(db, "similarity", lookup["key"])
+        if cached is not None and revisions == (
+            revision_token(db, "news"),
+            revision_token(db, "classification_annotations"),
+        ):
+            return cached
     peers = article_candidates(db, news["published_at"], asof, article_identity(news))
-    eligible = []
-    for peer in peers:
-        available = feature_time(peer)
-        if peer["id"] == news["id"] or available is None or available > ts(asof):
-            continue
-        annotation = resolve_annotation(db, peer, asof=asof)
-        eligible.append(
-            {
-                **peer,
-                "category": annotation["category"],
-                "symbols": annotation["symbols"],
-                "classification": annotation,
-            }
-        )
-    peers = eligible
+    peers = [
+        peer
+        for peer in peers
+        if peer["id"] != news["id"]
+        and (available := feature_time(peer)) is not None
+        and available <= cutoff
+    ]
     if not peers:
         return {"method": "未計算", "items": []}
-    texts = [content(news)] + [content(n) for n in peers]
-    model = semantic_model()
-    model_id = _model_digest(model) if model else "char-tfidf-query-corpus-v2"
-    # The complete eligible corpus participates in the key. Future text never
-    # changes the IDF of a historical query. Cold queries still fit all peers.
-    query_annotation = resolve_annotation(db, news, asof=asof)
+    annotations = resolve_annotations(db, [news, *peers], asof)
+    peers = [
+        {
+            **peer,
+            "category": annotations.annotations[peer["id"]]["category"],
+            "symbols": annotations.annotations[peer["id"]]["symbols"],
+            "classification": annotations.annotations[peer["id"]],
+        }
+        for peer in peers
+    ]
+    texts = [content(news)] + [content(peer) for peer in peers]
+    query_annotation = annotations.annotations[news["id"]]
+    # Canonical cache still fingerprints the complete eligible corpus. An
+    # unrelated future insertion invalidates the fast lookup conservatively,
+    # but never changes historical IDF or forces another fit for the same corpus.
     key = fingerprint(
         model_id,
         texts,
-        [n["id"] for n in peers],
+        [peer["id"] for peer in peers],
         news["id"],
-        [n["classification"] for n in peers],
+        [peer["classification"] for peer in peers],
         query_annotation,
         "asof-resolved-annotations-v1",
+    )
+    next_article = next_article_availability(db, news["published_at"], asof)
+    boundaries = [
+        value
+        for value in [
+            annotations.valid_until,
+            datetime.fromtimestamp(next_article, timezone.utc)
+            if next_article is not None
+            else None,
+        ]
+        if value is not None
+    ]
+    valid_until = min(boundaries).isoformat() if boundaries else None
+    store_cached(
+        db,
+        "similarity_lookup",
+        lookup_key,
+        {"key": key, "valid_from": cutoff.isoformat(), "valid_until": valid_until},
+        maximum=200,
     )
     cached = cached_value(db, "similarity", key)
     if cached is not None:
         return cached
+    model = semantic_model()
     if model:
         rows = [news, *peers]
         vectors = [None] * len(rows)
@@ -197,6 +244,42 @@ def similar(db, news, asof):
     return result
 
 
+def learning_annotation(db, news, feature_at, first_close, cutoff, snapshot=None):
+    """Use only pre-response annotations, preferring a valid frozen approval.
+
+    Stored annotation timestamps have datetime/microsecond precision. Resolve
+    strictly before the first response close and no later than the caller's
+    cutoff, so a later annotation cannot hide an earlier usable classification.
+    """
+    feature = ts(feature_at)
+    close = ts(first_close)
+    limit = min(ts(cutoff), close - timedelta(microseconds=1))
+    annotation = None
+    if (
+        isinstance(snapshot, dict)
+        and isinstance(snapshot.get("category"), str)
+        and isinstance(snapshot.get("symbols"), list)
+    ):
+        try:
+            observed = snapshot.get("annotated_at")
+            effective = max(feature, ts(observed)) if observed is not None else feature
+            if effective <= ts(cutoff) and effective < close:
+                annotation = snapshot
+        except (TypeError, ValueError):
+            pass
+    if annotation is None:
+        annotation = resolve_annotation(db, news, asof=limit.isoformat())
+        observed = annotation.get("annotated_at")
+        if observed and ts(observed) > limit:
+            # Legacy fallback metadata can carry a later creation time despite
+            # an explicitly evidenced earlier article feature time. That is not
+            # an available annotation; derive frozen rules from the known text.
+            annotation = retrospective_annotation(news)
+    observed = annotation.get("annotated_at")
+    effective = max(feature, ts(observed)) if observed else feature
+    return annotation, effective
+
+
 def dataset(db, stock, cutoff):
     representatives = {}
     approved = {
@@ -214,16 +297,14 @@ def dataset(db, stock, cutoff):
         if available is None or available >= ts(cutoff):
             continue
         event = approved[news["id"]].get("outcome_snapshot") or actuals(db, stock, news, cutoff)
-        annotation = approved[news["id"]].get("classification_snapshot") or resolve_annotation(
-            db, news, asof=ts(cutoff).isoformat()
+        annotation, available = learning_annotation(
+            db,
+            news,
+            available,
+            event["schedule"]["target_closes"]["1"],
+            cutoff,
+            snapshot=approved[news["id"]].get("classification_snapshot"),
         )
-        annotated_at = annotation.get("annotated_at")
-        first_close = ts(event["schedule"]["target_closes"]["1"])
-        if annotated_at and ts(annotated_at) > available:
-            if ts(annotated_at) < first_close:
-                available = ts(annotated_at)
-            else:
-                annotation = resolve_annotation(db, news, asof=available.isoformat())
         if annotation.get("origin") == "rules_retrospective":
             annotation = {
                 **annotation,
@@ -309,17 +390,42 @@ def label_end(row):
     return max(ts(row["label_available_at"]), ts(row["target_at"]))
 
 
-def walk_forward(rows):
-    """Fixed-model diagnostics on development data only; never used to tune against the holdout."""
-    folds = []
+def training_partition(rows):
+    """Pure split used by both training and the read-only readiness report."""
+    split = int(len(rows) * 0.8)
+    test = rows[split:]
+    if not test:
+        return [], [], [], []
+    boundary = min(ts(r["feature_at"]) for r in test)
+    development = [r for r in rows[:split] if label_end(r) < boundary]
+    cal_start = max(1, int(len(development) * 0.8))
+    calibration = development[cal_start:]
+    if not calibration:
+        return [], [], test, development
+    cal_boundary = min(ts(r["feature_at"]) for r in calibration)
+    fitting = [r for r in development[:cal_start] if label_end(r) < cal_boundary]
+    return fitting, calibration, test, development
+
+
+def diagnostic_partitions(rows):
+    """Predeclared development windows; no scoring or holdout inspection."""
+    result = []
     for start, end in [(0.4, 0.6), (0.6, 0.8), (0.8, 1.0)]:
         test = rows[int(len(rows) * start) : int(len(rows) * end)]
         if len(test) < 10:
             continue
         boundary = ts(test[0]["feature_at"])
         fitting = [r for r in rows[: int(len(rows) * start)] if label_end(r) < boundary]
-        if len(fitting) < 30:
-            continue
+        if len(fitting) >= 30:
+            result.append((fitting, test))
+    return result
+
+
+def walk_forward(rows):
+    """Fixed-model diagnostics on development data only; never used to tune against the holdout."""
+    folds = []
+    for fitting, test in diagnostic_partitions(rows):
+        boundary = ts(test[0]["feature_at"])
         v, _, y, model = fit_regression(fitting)
         actual = np.asarray([r["y"] for r in test])
         predicted = model.predict(v.transform([r["text"] for r in test]))
@@ -402,16 +508,10 @@ def train(db, stock, cutoff):
         raise DomainError(
             f"データ不足: 時点証拠と全期間実績を満たす完了イベント{len(rows)}件 / 最低{minimum}件（同じ銘柄・反応営業日の記事は1件）"
         )
-    split = int(len(rows) * 0.8)
-    test = rows[split:]
+    fitting, calibration, test, train_rows = training_partition(rows)
     boundary = min(ts(r["feature_at"]) for r in test)
-    train_rows = [r for r in rows[:split] if label_end(r) < boundary]
-    cal_start = max(1, int(len(train_rows) * 0.8))
-    calibration = train_rows[cal_start:]
     if not calibration:
         raise DomainError("時間分離後の区間校正データが不足しています")
-    cal_boundary = min(ts(r["feature_at"]) for r in calibration)
-    fitting = [r for r in train_rows[:cal_start] if label_end(r) < cal_boundary]
     if (
         len(fitting) < evaluation.FIT_MINIMUM
         or len(calibration) < evaluation.CALIBRATION_MINIMUM

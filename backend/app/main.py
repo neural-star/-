@@ -16,20 +16,23 @@ from .credential_api import router as credential_router
 from .credentials import get_groq_key
 from .db import all_records, connect, dumps, get, now, put, settings, uid
 from .errors import DomainError, safe_error
-from .logging_config import configure_logging, report_exception
+from .learning_review import router as learning_review_router
+from .logging_config import configure_logging
 from .market import actuals, calendar, ts
+from .news_api import router as news_router
 from .operations import router as operations_router
 from .operations import scheduler_lifespan
 from .responses import (
     DashboardResponse,
     HealthResponse,
     IndexPage,
-    NewsPage,
-    NewsResponse,
     RecordPage,
 )
-from .schemas import AnalyzeIn, NewsIn, PriceIn, SettingsIn, StockIn, URLIn
+from .schemas import AnalyzeIn, SettingsIn
 from .security import LocalAccessMiddleware
+from .stock_api import router as stock_router
+from .training_readiness import router as training_readiness_router
+from .version import VERSION
 
 
 @asynccontextmanager
@@ -43,13 +46,17 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NEWS INTELLIGENCE",
-    version="1.2.0",
+    version=VERSION,
     lifespan=lifespan,
     docs_url=None,
     redoc_url=None,
 )
 app.include_router(operations_router)
 app.include_router(credential_router)
+app.include_router(training_readiness_router)
+app.include_router(learning_review_router)
+# Preserve the single application clock for existing CLI/test overrides.
+app.state.clock = lambda: now()
 
 
 @app.get("/docs", include_in_schema=False)
@@ -100,10 +107,6 @@ def stock_status(stock):
     return services.stock_status(stock)
 
 
-def add_news(db, n):
-    return services.add_news(db, n, stamp=now())
-
-
 def model_public(model):
     return services.model_public(model)
 
@@ -118,198 +121,8 @@ def state(x_workspace: str = Header("real")):
     return dashboard_data(workspace(x_workspace), legacy=True)
 
 
-@app.post("/api/news")
-def create_news(item: NewsIn, x_workspace: str = Header("real")):
-    with connect(workspace(x_workspace)) as db:
-        return add_news(db, item)
-
-
-@app.post("/api/news/import")
-def import_news(items: list[NewsIn], x_workspace: str = Header("real")):
-    if len(items) > 1000:
-        raise DomainError("一度に1000件までです")
-    with connect(workspace(x_workspace)) as db:
-        return {"items": [add_news(db, n) for n in items]}
-
-
-@app.post("/api/article")
-def article(item: URLIn):
-    try:
-        return providers.article(item.url)
-    except ValueError:
-        raise
-    except Exception as exc:
-        report_exception(exc, "article_fetch_failed")
-        raise DomainError(
-            "記事取得に失敗しました。接続・配信元の取得条件を確認し、本文を直接入力してください。",
-            code="article_fetch_failed",
-            status_code=502,
-        ) from None
-
-
-@app.post("/api/sync/{provider}")
-def sync(provider: str, x_workspace: str = Header("real")):
-    return services.sync_news(provider, workspace(x_workspace))
-
-
-@app.get("/api/news/search", response_model=NewsPage)
-def search_news(
-    q: str = "",
-    category: str = "",
-    country: str = "",
-    symbol: str = "",
-    sector: str = "",
-    sort: str = "new",
-    analysis: str = "",
-    occurred_from: str = "",
-    occurred_until: str = "",
-    from_: str = Query("", alias="from"),
-    until: str = "",
-    limit: int = Query(25, ge=1, le=100),
-    offset: int = Query(0, ge=0),
-    x_workspace: str = Header("real"),
-):
-    filters = dict(
-        q=q,
-        category=category,
-        country=country,
-        symbol=symbol,
-        sector=sector,
-        sort=sort,
-        analysis=analysis,
-        occurred_from=occurred_from,
-        occurred_until=occurred_until,
-        from_=from_,
-        until=until,
-        limit=limit,
-        offset=offset,
-    )
-    with connect(workspace(x_workspace)) as db:
-        return repository.search_news(db, filters)
-
-
-@app.get("/api/news/{id}", response_model=NewsResponse)
-def news_detail(id: str, x_workspace: str = Header("real")):
-    with connect(workspace(x_workspace)) as db:
-        n = required(db, "news", id)
-        revisions = [
-            json.loads(r[0])
-            for r in db.execute(
-                "SELECT data FROM news_versions WHERE article_id=? ORDER BY observed_at,id",
-                (n.get("article_id", id),),
-            )
-        ]
-        annotation = resolve_annotation(db, n)
-        return {
-            **n,
-            "category": annotation["category"],
-            "symbols": annotation["symbols"],
-            "classification": annotation,
-            "revisions": revisions,
-            "groq": get(db, "groq", id),
-            "groq_error": get(db, "groq_error", id),
-            "related": ml.related(
-                n, [{**s, "status": stock_status(s)} for s in all_records(db, "stocks")]
-            ),
-        }
-
-
-@app.post("/api/news/{id}/groq")
-def groq_analysis(id: str, x_workspace: str = Header("real")):
-    if workspace(x_workspace) == "demo":
-        raise DomainError("デモモードでは外部AIに送信しません")
-    with connect("real") as db:
-        n = required(db, "news", id)
-        cache = get(db, "groq", id)
-        if cache:
-            return cache
-        stocks = [s for s in all_records(db, "stocks") if stock_status(s) == "confirmed"]
-        try:
-            result = providers.groq(n, stocks)
-            put(db, "groq", id, result)
-            put(db, "groq_error", id, None)
-            return result
-        except Exception as e:
-            status, payload = safe_error(e, "groq_failed", workspace="real", provider="groq")
-            put(db, "groq_error", id, {"message": payload["detail"], "at": now(), **payload})
-            return JSONResponse(payload, status_code=502)
-
-
-@app.post("/api/stocks/import")
-def import_stocks(items: list[StockIn], x_workspace: str = Header("real")):
-    if not 1 <= len(items) <= 10000:
-        raise DomainError("銘柄は1〜10000件です")
-    with connect(workspace(x_workspace)) as db:
-        for s in items:
-            data = s.model_dump(mode="json")
-            prior = get(db, "stocks", s.symbol)
-            if prior and (prior["market"] != s.market or prior["currency"] != s.currency):
-                raise DomainError(
-                    "同じティッカーで市場・通貨が異なります。市場を含む別の銘柄識別子を指定してください"
-                )
-            put(db, "stocks", s.symbol, data)
-            put(
-                db,
-                "stock_audit",
-                uid(),
-                {"symbol": s.symbol, "before": prior, "after": data, "at": now()},
-            )
-        return {"count": len(items)}
-
-
-@app.get("/api/stocks/{symbol}")
-def stock_detail(symbol: str, x_workspace: str = Header("real")):
-    with connect(workspace(x_workspace)) as db:
-        s = required(db, "stocks", symbol)
-        s = {**s, "status": stock_status(s)}
-        prices = [
-            dict(r)
-            for r in db.execute(
-                "SELECT * FROM prices WHERE symbol=? AND available_at<=? ORDER BY session DESC LIMIT 120",
-                (symbol, now()),
-            )
-        ][::-1]
-        related_news = repository.search_news(db, {"symbol": symbol, "limit": 100, "sort": "new"})[
-            "items"
-        ]
-        return {**s, "prices": prices, "news": related_news}
-
-
-def add_prices(db, items):
-    return services.add_prices(db, items, stamp=now())
-
-
-@app.get("/api/prices/history/{symbol}")
-def price_history(symbol: str, session: str, x_workspace: str = Header("real")):
-    with connect(workspace(x_workspace)) as db:
-        return {
-            "items": [
-                dict(r)
-                for r in db.execute(
-                    "SELECT * FROM price_versions WHERE symbol=? AND session=? ORDER BY id",
-                    (symbol, session),
-                )
-            ]
-        }
-
-
-@app.post("/api/prices/import")
-def import_prices(items: list[PriceIn], x_workspace: str = Header("real")):
-    if not 1 <= len(items) <= 20000:
-        raise DomainError("価格は1〜20000件です")
-    with connect(workspace(x_workspace)) as db:
-        add_prices(db, items)
-        return {"count": len(items)}
-
-
-@app.post("/api/stocks/{symbol}/prices")
-def fetch_prices(symbol: str, x_workspace: str = Header("real")):
-    return services.fetch_prices(symbol, workspace(x_workspace))
-
-
-@app.post("/api/stocks/{symbol}/benchmark/prices")
-def fetch_benchmark_prices(symbol: str, x_workspace: str = Header("real")):
-    return services.fetch_prices(symbol, workspace(x_workspace), benchmark=True)
+app.include_router(news_router)
+app.include_router(stock_router)
 
 
 @app.post("/api/local/analyze")

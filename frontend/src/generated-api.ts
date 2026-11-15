@@ -210,6 +210,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/training/readiness/{symbol}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Training Readiness */
+    get: operations["training_readiness_api_training_readiness__symbol__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/learning-review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Review Page */
+    get: operations["review_page_api_learning_review_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/learning-review/scan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Scan */
+    post: operations["scan_api_learning_review_scan_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/learning-review/{id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decide */
+    post: operations["decide_api_learning_review__id__decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -805,6 +873,26 @@ export interface components {
        */
       symbol: string;
     };
+    /** CampaignStatus */
+    CampaignStatus: {
+      /** Used */
+      used: number;
+      /** Limit */
+      limit: number;
+      /** Remaining */
+      remaining: number;
+      /** Shared Across Symbols */
+      shared_across_symbols: boolean;
+    };
+    /** CountEstimate */
+    CountEstimate: {
+      /** Date */
+      date: string;
+      /** Days */
+      days: number;
+      /** Note */
+      note: string;
+    };
     /** DashboardResponse */
     DashboardResponse: {
       /** Mode */
@@ -868,6 +956,35 @@ export interface components {
       asof: string;
     } & {
       [key: string]: unknown;
+    };
+    /** DecisionIn */
+    DecisionIn: {
+      /**
+       * Decision
+       * @enum {string}
+       */
+      decision: "approve" | "exclude" | "reset";
+      /** Quality */
+      quality?: number | null;
+      /**
+       * Attest
+       * @default false
+       */
+      attest: boolean;
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+    };
+    /** EvaluationWindow */
+    EvaluationWindow: {
+      /** Start */
+      start: string | null;
+      /** End */
+      end: string | null;
+      /** Minimum Span Sessions */
+      minimum_span_sessions: number;
     };
     /** GroqConnectionStatus */
     GroqConnectionStatus: {
@@ -1198,6 +1315,21 @@ export interface components {
        */
       historical_source: string;
     };
+    /** ReadinessCheck */
+    ReadinessCheck: {
+      /** Code */
+      code: string;
+      /** Label */
+      label: string;
+      /** Current */
+      current: number;
+      /** Required */
+      required: number;
+      /** Passed */
+      passed: boolean;
+      /** Progress */
+      progress: number;
+    };
     /** RecordPage */
     RecordPage: {
       /** Items */
@@ -1212,6 +1344,114 @@ export interface components {
       offset: number;
     } & {
       [key: string]: unknown;
+    };
+    /** ReviewCheck */
+    ReviewCheck: {
+      /** Code */
+      code: string;
+      /** Label */
+      label: string;
+      /** Passed */
+      passed: boolean;
+    };
+    /** ReviewCounts */
+    ReviewCounts: {
+      /** Ready */
+      ready: number;
+      /** Blocked */
+      blocked: number;
+      /** Approved */
+      approved: number;
+      /** Excluded */
+      excluded: number;
+    };
+    /** ReviewItem */
+    ReviewItem: {
+      /** Id */
+      id: string;
+      /** News Id */
+      news_id: string;
+      /** Symbol */
+      symbol: string;
+      /** Title */
+      title: string;
+      /** Category */
+      category: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "ready" | "blocked" | "approved" | "excluded";
+      /** Checked At */
+      checked_at: string;
+      /** Checks */
+      checks: components["schemas"]["ReviewCheck"][];
+      /** Human Checks */
+      human_checks: string[];
+      /** Block Reasons */
+      block_reasons: string[];
+      /** Provenance Status */
+      provenance_status?: string | null;
+      /** Feature At */
+      feature_at?: string | null;
+      /** Outcomes Complete Count */
+      outcomes_complete_count: number;
+      /** Decision At */
+      decision_at?: string | null;
+      /** Note */
+      note?: string | null;
+      /** Quality */
+      quality?: number | null;
+      /** Quality Source */
+      quality_source?: "human_attested" | null;
+      /** Approval Source */
+      approval_source?: "existing_learning_record" | null;
+    };
+    /** ReviewPage */
+    ReviewPage: {
+      /** Items */
+      items: components["schemas"]["ReviewItem"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+      counts: components["schemas"]["ReviewCounts"];
+      /** Note */
+      note: string;
+    };
+    /** ScanIn */
+    ScanIn: {
+      /**
+       * Limit
+       * @default 100
+       */
+      limit: number;
+      /**
+       * Offset
+       * @default 0
+       */
+      offset: number;
+      /**
+       * Symbol
+       * @default
+       */
+      symbol: string;
+    };
+    /** ScanResult */
+    ScanResult: {
+      /** Processed News */
+      processed_news: number;
+      /** Evaluated Pairs */
+      evaluated_pairs: number;
+      counts: components["schemas"]["ReviewCounts"];
+      /** Next Offset */
+      next_offset: number;
+      /** Has More */
+      has_more: boolean;
+      /** Note */
+      note: string;
     };
     /** SettingsIn */
     SettingsIn: {
@@ -1292,6 +1532,37 @@ export interface components {
       }[];
     } & {
       [key: string]: unknown;
+    };
+    /** TrainingReadiness */
+    TrainingReadiness: {
+      /** Symbol */
+      symbol: string;
+      /** Asof */
+      asof: string;
+      /** Policy Version */
+      policy_version: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "data_accumulating" | "ready_for_training";
+      /** Checks */
+      checks: components["schemas"]["ReadinessCheck"][];
+      /** Blockers */
+      blockers: string[];
+      /** Category Counts */
+      category_counts: {
+        [key: string]: number;
+      };
+      campaign: components["schemas"]["CampaignStatus"];
+      evaluation_window: components["schemas"]["EvaluationWindow"];
+      count_estimate: components["schemas"]["CountEstimate"] | null;
+      /** Recent 30 Calendar Days */
+      recent_30_calendar_days: number;
+      /** Adoption Eta */
+      adoption_eta: null;
+      /** Note */
+      note: string;
     };
     /** URLIn */
     URLIn: {
@@ -1703,6 +1974,147 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["GroqModelList"];
+        };
+      };
+    };
+  };
+  training_readiness_api_training_readiness__symbol__get: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-workspace"?: string;
+      };
+      path: {
+        symbol: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrainingReadiness"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  review_page_api_learning_review_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+        offset?: number;
+        status?: "ready" | "blocked" | "approved" | "excluded" | "";
+        symbol?: string;
+      };
+      header?: {
+        "x-workspace"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  scan_api_learning_review_scan_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-workspace"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScanIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScanResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  decide_api_learning_review__id__decision_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-workspace"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewItem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

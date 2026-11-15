@@ -22,6 +22,16 @@ export function DashboardView({
   return (
     <div className="flow">
       <BeginnerGuide topic="dashboard" />
+      <Panel title="採用モデルがなくても、過去の反応を調べられます">
+        <p className="small muted">
+          まずニュースの原文・関連銘柄を確かめ、類似事例と期間別の反応を比較します。履歴の参考分布は今回の予測ではありません。モデル採用は十分な時間幅と検証を要する長期の目標です。
+        </p>
+        <div className="actions spaced">
+          <Link to="history">類似事例・実際の値動き</Link>
+          <Link to="timeline">期間ごとの参考統計</Link>
+          <Link to="training">採用条件の進捗・レビュー待ち</Link>
+        </div>
+      </Panel>
       {(!state.news_count || !confirmed.length || !state.providers.groq) && (
         <Panel title="次にできること" right={<Link to="docs">はじめての使い方</Link>}>
           <div className="readiness-grid">

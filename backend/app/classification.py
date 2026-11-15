@@ -6,8 +6,10 @@ separate observation, and consumers can resolve it as of a particular instant.
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
@@ -173,8 +175,6 @@ def _instant(value: str) -> datetime:
 
 def resolve_annotation(db: Any, news: dict[str, Any], asof: str | None = None) -> dict[str, Any]:
     """Resolve only available annotations; old article payloads remain immutable."""
-    import json
-
     candidates = db.execute(
         "SELECT data FROM records WHERE kind='classification_annotations' AND json_extract(data,'$.news_id')=? ORDER BY rowid DESC",
         (news["id"],),
@@ -185,7 +185,11 @@ def resolve_annotation(db: Any, news: dict[str, Any], asof: str | None = None) -
         annotation = json.loads(row[0])
         if asof is None or _instant(annotation["annotated_at"]) <= _instant(asof):
             return annotation
-    if has_annotations and asof is not None:
+    return _fallback_annotation(news, retrospective=has_annotations and asof is not None)
+
+
+def _fallback_annotation(news: dict[str, Any], *, retrospective: bool) -> dict[str, Any]:
+    if retrospective:
         # A category manually supplied today is not evidence it was known at a
         # backdated article feature time. Apply the frozen deterministic rules
         # to the article text instead of leaking that later manual annotation.
@@ -214,6 +218,52 @@ def resolve_annotation(db: Any, news: dict[str, Any], asof: str | None = None) -
         "symbols": news.get("symbols", []),
         "symbol_evidence": [],
     }
+
+
+def retrospective_annotation(news: dict[str, Any]) -> dict[str, Any]:
+    """Frozen rules from article text when no evidenced annotation was available."""
+    return _fallback_annotation(news, retrospective=True)
+
+
+@dataclass(frozen=True)
+class AnnotationSnapshot:
+    annotations: dict[str, dict[str, Any]]
+    valid_until: datetime | None
+
+
+def resolve_annotations(db: Any, news_items: list[dict[str, Any]], asof: str) -> AnnotationSnapshot:
+    """Resolve a corpus in one indexed query, retaining exact timestamp semantics.
+
+    json_each avoids SQLite's variable-count limit. Future annotations are not
+    selected; their earliest timestamp bounds reuse for forward-moving queries.
+    Fallback behavior is exactly the single-article resolver's legacy policy.
+    """
+    news_by_id = {item["id"]: item for item in news_items}
+    if not news_by_id:
+        return AnnotationSnapshot({}, None)
+    cutoff = _instant(asof)
+    resolved: dict[str, dict[str, Any]] = {}
+    annotated: set[str] = set()
+    valid_until = None
+    rows = db.execute(
+        """SELECT data FROM records WHERE kind='classification_annotations'
+           AND json_extract(data,'$.news_id') IN (SELECT value FROM json_each(?))
+           ORDER BY rowid DESC""",
+        (json.dumps(list(news_by_id)),),
+    )
+    for row in rows:
+        annotation = json.loads(row[0])
+        news_id = annotation["news_id"]
+        annotated.add(news_id)
+        available = _instant(annotation["annotated_at"])
+        if available <= cutoff:
+            resolved.setdefault(news_id, annotation)
+        elif valid_until is None or available < valid_until:
+            valid_until = available
+    for news_id, news in news_by_id.items():
+        if news_id not in resolved:
+            resolved[news_id] = _fallback_annotation(news, retrospective=news_id in annotated)
+    return AnnotationSnapshot(resolved, valid_until)
 
 
 def annotate_news(db: Any, news: dict[str, Any], origin: str = "manual") -> dict[str, Any]:

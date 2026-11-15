@@ -1,0 +1,131 @@
+{
+  "recorded_at": "2026-11-15T21:13:34.142100+09:00",
+  "base_revision": "51458c9cc7477fa5ee8a32a95c79d34372da5af9",
+  "code_scope": "working tree committed with this report",
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "node": "24.22.1"
+  },
+  "before": {
+    "pytest_passed": 292,
+    "starlette_deprecation_warnings": 1
+  },
+  "after": {
+    "pytest_passed": 341,
+    "pytest_warnings": 0,
+    "vitest_passed": 25,
+    "ruff": "passed",
+    "scoped_ruff_B_UP_SIM": "passed",
+    "ruff_format_files": 61,
+    "pyright_errors": 0,
+    "pyright_warnings": 0,
+    "eslint": "passed",
+    "prettier": "passed",
+    "typescript_build": "passed",
+    "openapi_types": "match",
+    "actionlint": "passed",
+    "browser": {
+      "passed": true,
+      "widths": [
+        1440,
+        390
+      ],
+      "pages": 14,
+      "experiences": [
+        "beginner",
+        "standard",
+        "professional"
+      ],
+      "scenarios": [
+        "manual news",
+        "missing API key",
+        "watch persistence",
+        "isolated demo",
+        "small-demo data insufficiency",
+        "keyboard skip link remains reachable when visually clipped",
+        "read-only training gate progress and evaluation budget",
+        "readiness failure and retry without spending budget",
+        "explicit paged review discovery without auto-registration",
+        "human attestation and score required for review approval",
+        "review exclusion and restoration",
+        "review approval preserves existing learning snapshots",
+        "synthetic fixture genuine training and adoption",
+        "prediction save",
+        "pending actuals",
+        "history and learning approval",
+        "timeline",
+        "mobile navigation",
+        "external fetch failure",
+        "article provenance",
+        "server search pagination",
+        "opt-in operations",
+        "SQLite backup",
+        "walk-forward diagnostics",
+        "experience selection and analysis preservation",
+        "experience reload and workspace persistence",
+        "experience cross-tab synchronization",
+        "three experiences at desktop/mobile",
+        "advanced beginner route access",
+        "invalid and unavailable preference storage",
+        "failure notices survive experience switch",
+        "masked runtime key form with fake metadata",
+        "runtime key form clears input and avoids browser storage",
+        "Groq metadata connection success and authentication failure",
+        "Groq retry and pending duplicate protection with fake results",
+        "related hypothesis candidate hand-off",
+        "searchable bundled Docs and read-only OpenAPI",
+        "Groq model listing selection manual ID and reset without restart",
+        "stock setup form and explicit SBI verification edit",
+        "keyless yfinance stock and benchmark actions with synthetic responses",
+        "HTML gateway error guidance",
+        "workspace change discards stale article URL"
+      ],
+      "consoleErrors": []
+    },
+    "python_audit": {
+      "production": {
+        "packages": 46,
+        "known_findings": 0,
+        "skipped": 0
+      },
+      "development": {
+        "packages": 76,
+        "known_findings": 0,
+        "skipped": 0
+      },
+      "semantic": {
+        "packages": 93,
+        "known_findings": 0,
+        "skipped": 0
+      }
+    },
+    "npm_audit": {
+      "production": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "all": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    }
+  },
+  "not_verified": [
+    "real-market predictive validity",
+    "new live news or stock provider fetch",
+    "new Groq inference",
+    "EDINET/EDGAR",
+    "coverage percentage",
+    "native Windows in this local Linux environment; covered separately by CI"
+  ],
+  "similarity_measurement": "similarity-review-2026-11-15.json"
+}

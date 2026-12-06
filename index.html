@@ -1,0 +1,1488 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="description" content="NEWS INTELLIGENCE の操作を確認するオフラインUIプロトタイプ。すべてのニュース、相場、予測はデモ用です。">
+<title>NEWS INTELLIGENCE</title>
+<style>
+:root{color-scheme:dark;--bg:#0c111a;--rail:#0d141f;--panel:#131d2b;--panel-2:#172334;--line:#253347;--text:#eff5ff;--muted:#a6b3c6;--quiet:#8c9db4;--accent:#74ded6;--accent-ink:#062a2b;--up:#79e3aa;--down:#ffa1a6;--gold:#f4c984;--violet:#bbaeff;--radius:15px;--body:"Segoe UI","Yu Gothic UI",Meiryo,system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,monospace}
+*,*::before,*::after{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 var(--body);font-variant-numeric:tabular-nums}button,input,textarea,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}button:disabled{opacity:.52;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.skip{position:fixed;top:12px;left:12px;z-index:20;transform:translateY(-200%);padding:10px 16px;background:var(--accent);color:var(--accent-ink);border-radius:8px}.skip:focus{transform:none}svg{display:block;max-width:100%}.icon{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}.mono,.eyebrow,.kicker{font-family:var(--mono)}.muted{color:var(--muted)}.small{font-size:12px}.up{color:var(--up)!important}.down{color:var(--down)!important}.neutral{color:var(--muted)!important}.gold{color:var(--gold)!important}.accent{color:var(--accent)!important}.violet{color:var(--violet)!important}p{margin:0}h1,h2,h3,h4{line-height:1.35;margin:0;overflow-wrap:anywhere}h1{font-size:clamp(25px,3.05vw,40px);letter-spacing:-.035em;font-weight:730}h2{font-size:20px;letter-spacing:-.018em}h3{font-size:16px}h4{font-size:14px}ul,ol{padding-inline-start:22px;margin-block:8px 0}li+li{margin-top:6px}.wrap{max-width:1600px;margin:auto}.layout{display:grid;grid-template-columns:226px minmax(0,1fr);min-height:100dvh}
+.sidebar{position:sticky;top:0;height:100dvh;align-self:start;background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:19px;padding:21px 13px 14px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;margin:0 6px 5px;width:max-content;max-width:100%}.mark{display:grid;place-items:center;background:#163a43;color:var(--accent);width:35px;height:35px;border:1px solid #2c5864;border-radius:10px;flex-shrink:0}.mark svg{width:22px;height:22px}.brand strong{display:block;font-size:13px;letter-spacing:.06em;line-height:1.2}.brand small{display:block;font:9px/1.5 var(--mono);letter-spacing:.115em;color:var(--quiet);margin-top:2px}.nav{display:grid;gap:14px}.navgroup{display:grid;gap:3px}.nav-label{font:10px/1.4 var(--mono);color:var(--quiet);letter-spacing:.14em;padding:2px 11px 6px}.nav-link{display:flex;align-items:center;gap:9px;padding:9px 10px;min-height:38px;border:1px solid transparent;border-radius:8px;color:var(--muted);white-space:nowrap}.nav-link:hover{color:var(--text);background:#172233}.nav-link[aria-current="page"]{color:var(--accent);background:#16303b;border-color:#254a52;font-weight:650}.nav-link .icon{width:16px;height:16px}.sidebar-footer{margin-top:auto;border-top:1px solid var(--line);padding:11px 8px 0;color:var(--muted);font-size:11px}.status-dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:currentColor;vertical-align:middle;margin-right:6px}.main{min-width:0}.top{height:64px;display:flex;justify-content:space-between;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding:0 28px;background:#101822}.top-start{display:flex;align-items:center;gap:13px;min-width:0}.top-section{color:var(--muted);font:11px/1.4 var(--mono);letter-spacing:.09em;white-space:nowrap}.top-end{display:flex;align-items:center;gap:13px}.top-search{display:flex;align-items:center;gap:8px;background:#0d1520;border:1px solid var(--line);border-radius:8px;padding:0 10px;color:var(--quiet)}.top-search input{width:180px;padding:7px 1px;color:var(--text);border:0;background:transparent;outline:none}.top-search:focus-within{outline:2px solid var(--accent);outline-offset:2px}.top-search input:focus-visible{outline:none}.top-search .icon{width:15px;height:15px}.top .menu-button,.mobile-brand{display:none}.demo{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:10px/1 var(--mono);letter-spacing:.09em;background:#30281c;color:var(--gold);border:1px solid #5b482e;border-radius:6px;padding:7px 8px}.demo .status-dot{margin:0;width:5px;height:5px}
+.view{padding:26px 28px 35px;min-width:0}.view:focus{outline:none}.view-footer{padding:13px 28px 17px;border-top:1px solid var(--line);color:var(--quiet);font-size:11px}.head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin-bottom:20px}.head p{color:var(--muted);margin-top:6px}.eyebrow,.kicker{font-size:10px;letter-spacing:.135em;color:var(--accent);text-transform:uppercase;font-weight:650}.eyebrow{margin-bottom:5px}.head-actions,.actions,.inline,.tags,.filters,.chart-legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.head-actions{justify-content:flex-end;flex-shrink:0}.btn,.pill,.icon-btn,.text-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.35}.btn,.icon-btn{color:var(--text);border:1px solid var(--line);background:#1b293a;border-radius:8px;padding:8px 12px;min-height:36px;font-size:12px;font-weight:650}.btn .icon,.icon-btn .icon{width:15px;height:15px}.btn:hover,.icon-btn:hover{background:#22364a;border-color:#42546b}.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.btn.primary:hover{background:#a0f0e8}.icon-btn{padding:7px 9px;min-width:35px}.icon-btn[aria-pressed="true"]{color:var(--accent);border-color:#386d71}.text-btn{color:var(--accent);border:0;background:none;padding:4px 0;font-weight:640;font-size:12px}.text-btn:hover{text-decoration:underline;text-underline-offset:3px}.pill{padding:4px 7px;border-radius:5px;border:1px solid #30435a;color:#bac8da;background:#192638;font:10.5px/1.3 var(--body);white-space:nowrap;max-width:100%}.pill.accent{background:#153039;border-color:#2f5960}.pill.up{background:#16372f;border-color:#2f5a4f}.pill.down{background:#39242d;border-color:#64404d}.pill.gold{background:#30281d;border-color:#5b4a34}.pill.violet{background:#282542;border-color:#4b426d}.chip{min-height:31px;padding:4px 9px;color:var(--muted);border:1px solid var(--line);border-radius:7px;background:#121d2b;font-size:11px;white-space:nowrap}.chip[aria-pressed="true"]{color:var(--accent);border-color:#386a70;background:#172f3a}.chip:hover{border-color:#61758d}.rule{border:0;border-top:1px solid var(--line);margin:14px 0}.spaced{margin-top:17px}.stack{display:grid;gap:12px}.flow{display:grid;gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-width:0;padding:16px}.panel.compact{padding:13px}.panel.tinted{background:linear-gradient(138deg,#172939,var(--panel) 70%)}.panel-head,.section-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.panel-head p,.section-head p{margin-top:4px}.split{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(260px,1fr);align-items:start;gap:15px}.even,.trio,.quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.trio{grid-template-columns:repeat(3,minmax(0,1fr))}.quad{grid-template-columns:repeat(4,minmax(0,1fr))}.empty{padding:22px;border:1px dashed #45566c;border-radius:10px;color:var(--muted)}.notice{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border-radius:9px;border:1px solid #3e5549;background:#192d2b;color:#bdeddf;font-size:12px}.notice .icon{width:15px;height:15px;margin-top:2px}.notice.warn{background:#2d261d;border-color:#5d4c31;color:var(--gold)}.notice.error{background:#332127;border-color:#61404b;color:var(--down)}
+.market-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:16px;overflow:hidden;padding:0}.market-cell{min-width:0;display:grid;gap:2px;padding:9px 11px;border-right:1px solid var(--line)}.market-cell:last-child{border:0}.market-cell dt{color:var(--muted);font-size:10px;white-space:nowrap}.market-cell dd{margin:0}.market-cell .price{font-size:14px;font-weight:680}.market-cell .move{font-size:10px}
+.hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #345461;border-radius:var(--radius);background:linear-gradient(108deg,#1a293b 6%,#172b3a 53%,#112833 100%);padding:17px 19px 15px;min-width:0}.hero .hero-art{position:absolute;width:54%;height:100%;right:0;top:0;z-index:-1;opacity:.88;pointer-events:none}.hero .hero-content{position:relative;max-width:100%;width:480px}.hero h2{font-size:clamp(22px,2.15vw,30px);line-height:1.36;letter-spacing:-.028em;margin:10px 0 8px;max-width:430px}.hero p{font-size:12.5px;max-width:365px;color:#c0ccdc}.hero .actions{margin-top:13px}.hero-meta{margin-top:11px;color:#b6c9d8;font-size:11px}.hero .accent{color:#8ce3dc!important}.hero h2 a:hover,.story h3 a:hover,.rank-title:hover{color:var(--accent)}.lead-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.mini-label{display:block;font-size:10px;color:var(--quiet)}.headline-note{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted)}
+.feed{display:grid;gap:8px}.story{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 13px;min-width:0}.story .story-meta{font-size:10.5px;color:var(--muted);margin:2px 0 5px}.story h3{font-size:15px}.story p{font-size:12px;color:var(--muted);margin-top:3px}.story .tags{margin-top:6px;gap:5px}.story-tail{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:75px}.story-tail b{font-size:20px;line-height:1}.impact-label{font-size:10px;color:var(--muted)}.stock-row{display:grid;grid-template-columns:minmax(0,1fr) 48px auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:12px}.stock-row:first-child{border-top:0}.stock-row .mono{font-weight:650;color:var(--text)}.stock-row:hover .mono{color:var(--accent)}.stock-row span{display:block}.stock-row .small{font-size:10.5px}.theme{display:grid;grid-template-columns:minmax(0,1fr) 66px 30px;gap:8px;align-items:center;margin-top:10px;color:var(--muted);font-size:11.5px}.meter{height:5px;border-radius:8px;background:#253749;overflow:hidden}.meter i{display:block;height:100%;background:var(--accent);border-radius:inherit}.meter .down{background:var(--down)}.meter .up{background:var(--up)}.stat{display:grid;gap:4px;align-content:start;min-width:0}.stat small{color:var(--muted);font-size:11px}.stat b{font-size:clamp(19px,2.2vw,28px);line-height:1.16;overflow-wrap:anywhere}.stat p{color:var(--quiet);font-size:11px}.progress{display:grid;gap:7px}.progress .meter{height:8px}.progress p{font-size:12px;color:var(--muted)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.fields.filter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.fields label,.field{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:12px;font-weight:600}.wide{grid-column:1/-1}.fields input,.fields select,.fields textarea,.control{display:block;width:100%;min-width:0;border:1px solid #37465c;background:#101927;color:var(--text);padding:7px 8px;border-radius:7px;min-height:34px;font-size:12px}.fields textarea{resize:vertical;min-height:74px}.fields input::placeholder,.fields textarea::placeholder,.top-search input::placeholder{color:var(--quiet)}.check{display:flex!important;align-items:center;gap:7px}.check input{width:16px;min-height:16px;accent-color:var(--accent)}.fields .actions{margin-top:2px}.filters .field{display:flex;align-items:center}.filters .control{width:auto}.subnav{margin-bottom:14px}.flow li{padding-left:2px}.lines{display:grid;gap:7px}.lines dt{color:var(--quiet);font-size:11px}.lines dd{margin:0;color:var(--text);overflow-wrap:anywhere}.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.action-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.time-row{display:grid;grid-template-columns:125px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}.time-row:first-child{border-top:0}.rank-row{display:grid;grid-template-columns:33px minmax(0,1fr) auto;gap:11px;padding:11px 0;border-top:1px solid var(--line);align-items:start}.rank-row:first-child{border-top:0}.rank-no{color:var(--accent);font:17px/1.35 var(--mono)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#1a283a;color:#c0ccdc;font-weight:650;white-space:nowrap}td{color:var(--muted)}td strong{color:var(--text)}tr:last-child td{border-bottom:0}.nowrap{white-space:nowrap}.chart{margin:5px 0 0;width:100%;height:auto;background:#111a28;border-radius:8px;color:var(--text)}.chart text{font:11px var(--mono);fill:#a5b5c9}.chart-legend{font-size:11px;color:var(--muted);margin-bottom:8px;gap:12px}.legend-key{display:inline-block;width:14px;height:3px;background:currentColor;border-radius:2px;margin-right:5px;vertical-align:middle}.legend-key.band{height:8px;background:#437079}.steps{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:7px;align-items:stretch}.step{background:#1b293a;border:1px solid #34475d;border-radius:8px;padding:9px;min-width:0;font-size:12px}.step .kicker{margin-bottom:3px;display:block}.step p{margin-top:3px}.chain{list-style:none;padding:0;display:grid;gap:7px}.chain li{margin:0;padding:9px 11px;border-left:2px solid #4d9198;background:#19293a;border-radius:0 7px 7px 0}.chain li+li::before{content:"↓";display:block;color:var(--accent);margin-top:-6px}.sample-art{color:var(--quiet)}.toast{position:fixed;z-index:9;bottom:18px;right:18px;max-width:min(420px,calc(100% - 36px));padding:11px 14px;background:#203347;color:var(--text);border:1px solid #436c77;border-radius:10px;box-shadow:0 6px 24px #0008;font-size:13px}.toast:empty{display:none}.palette{display:flex;flex-wrap:wrap;gap:9px}.swatch{border:1px solid var(--line);border-radius:8px;width:104px;overflow:hidden;color:var(--muted);font-size:11px}.swatch i{display:block;height:29px}.swatch span{display:block;padding:4px 7px}.wrap-any{overflow-wrap:anywhere}details>summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:650}details[open]>summary{margin-bottom:7px}
+@media(max-width:1190px){.layout{grid-template-columns:195px minmax(0,1fr)}.view,.top,.view-footer{padding-inline:20px}.split{grid-template-columns:minmax(0,1.65fr) minmax(240px,1fr)}.market-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.market-cell:nth-child(3){border-right:0}.market-cell:nth-child(n+4){border-top:1px solid var(--line)}.hero .hero-art{opacity:.66}.sidebar{padding-inline:9px}.nav-link{padding-inline:8px}}
+@media(max-width:925px){.layout{grid-template-columns:minmax(0,1fr)}.sidebar{position:fixed;z-index:7;top:60px;left:0;right:0;height:auto;max-height:calc(100dvh - 60px);display:none;box-shadow:0 12px 25px #0008;border-bottom:1px solid var(--line);padding:12px 15px}.sidebar.open{display:flex}.sidebar .brand,.sidebar-footer{display:none}.sidebar .nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.nav-link{white-space:normal}.top .menu-button{display:inline-flex}.top{height:60px}.top-section{display:none}.mobile-brand{display:flex!important}.view{padding-top:18px}}
+@media(max-width:650px){.view,.top,.view-footer{padding-inline:13px}.top{gap:8px}.top-start,.top-end{gap:7px}.top-search{display:none}.mobile-brand .mark{width:29px;height:29px}.mobile-brand .mark svg{width:19px;height:19px}.mobile-brand strong{font-size:11px}.mobile-brand small{display:none}.mobile-brand{margin:0;gap:7px}.head{align-items:start;flex-direction:column;margin-bottom:13px;gap:9px}.head p{font-size:12px}.head-actions{justify-content:start;flex-shrink:1}.head-actions .btn{min-height:34px}.split,.even{grid-template-columns:minmax(0,1fr)}.trio,.quad{grid-template-columns:repeat(2,minmax(0,1fr))}.split,.flow{gap:12px}.panel{padding:13px}.market-strip{padding:0}.market-cell{padding:7px 8px}.market-cell .price{font-size:12px}.hero{padding:14px}.hero .hero-art{width:70%;opacity:.4}.hero h2{font-size:23px}.hero .hero-content{width:auto}.hero p{max-width:335px}.story{padding:10px}.story-tail{min-width:55px}.story-tail b{font-size:17px}.sidebar .nav{grid-template-columns:repeat(2,minmax(0,1fr))}.fields.filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.time-row{grid-template-columns:85px minmax(0,1fr)}th,td{padding:6px 8px}.chart text{font-size:13px}.btn,.icon-btn{min-height:40px}.chip{min-height:37px}.nav-link{min-height:42px}.view-footer{padding-bottom:24px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<style>
+  :root {
+    --bg: #0d141c;
+    --rail: #0e171f;
+    --panel: #151f2a;
+    --panel-2: #1c2834;
+    --line: #2b3945;
+    --accent: #85e1ca;
+    --radius: 13px;
+    --body: "Segoe UI","Yu Gothic UI","Noto Sans CJK JP",Meiryo,system-ui,sans-serif;
+  }
+  .top {height:64px;background:var(--rail)}
+  .top-section {font:600 12px var(--body);letter-spacing:.04em}
+  .demo {font:600 11px var(--body);letter-spacing:.04em;color:#e9c78c;background:#26241f;border-color:#4c4434}
+  .brand {margin-bottom:12px}
+  .mark {background:#86e2cb;color:#0e322a;border:0;border-radius:8px}
+  .sidebar-footer {color:var(--quiet);font-size:11px}
+  .sidebar-footer .status-dot {color:var(--accent)}
+  .nav-tools>summary {padding:6px 11px;min-height:32px}
+  .nav-link[aria-current="page"] {border-color:#325348;background:#1b352e}
+  .read-switch {display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:9px;padding:3px;background:var(--bg)}
+  .switch-caption {color:var(--muted);font-size:11px;padding:0 8px}
+  .read-switch .btn {background:transparent;border:0;color:var(--muted);min-height:29px;padding:4px 10px;border-radius:6px;white-space:nowrap}
+  .read-switch .btn[aria-pressed="true"] {background:#254339;color:#a7f2da}
+  .read-switch .btn:hover {color:var(--text)}
+  .brief-heading {display:flex;gap:12px;align-items:end;justify-content:space-between;margin:4px 0 22px}
+  .brief-heading time {color:var(--muted);font-size:12px;letter-spacing:.045em}
+  .brief-heading h1 {font-size:clamp(26px,2.75vw,41px);margin:5px 0 0;font-weight:750}
+  .brief-grid {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:18px;align-items:start}
+  .brief-body {gap:21px}
+  .top-stories {align-items:stretch}
+  .lead-feature {display:flex;align-items:center;min-height:285px;padding:24px 27px;background-color:#142934}
+  .lead-feature .hero-content {width:76%}
+  .lead-feature h2 {letter-spacing:.005em;font-size:clamp(23px,2.15vw,34px);line-height:1.48;text-wrap:balance}
+  .lead-feature .hero-art {opacity:.9;width:56%}
+  .lead-feature p {font-size:13px;line-height:1.7}
+  .lead-feature .actions {margin-top:17px}
+  .feature-topic {display:flex;align-items:center;gap:10px;color:#b8cece;font-size:11px}
+  .feature-topic span {border-left:3px solid var(--accent);padding-left:8px;font-weight:700;color:var(--accent)}
+  .evidence-panel {display:flex;flex-direction:column;padding:19px;min-width:0}
+  .evidence-panel .panel-head {margin:0 0 3px}
+  .evidence-panel h2,.brief-body aside h2 {font-size:18px}
+  .period-picker select {min-height:31px;padding-block:4px;color:#c8d8df}
+  .evidence-rows {display:grid;margin:11px 0 9px}
+  .evidence-row {display:grid;grid-template-columns:70px minmax(36px,1fr) 57px;gap:9px;align-items:center;padding:7px 0}
+  .evidence-row:hover b {color:var(--accent);text-decoration:underline}
+  .evidence-row b,.evidence-row small {display:block}
+  .evidence-row b {font-size:12px}
+  .evidence-row small {font:10px/1.5 var(--mono);color:var(--quiet)}
+  .evidence-row strong {text-align:right;font-size:13px}
+  .evidence-axis {position:relative;height:21px;background:linear-gradient(to right,transparent calc(50% - .5px),#758590 calc(50% - .5px),#758590 calc(50% + .5px),transparent calc(50% + .5px))}
+  .evidence-axis i {position:absolute;height:6px;border-radius:2px;background:currentColor;top:7px;left:50%}
+  .evidence-axis i.down {left:auto;right:50%}
+  .evidence-foot {margin-top:auto;border-top:1px solid var(--line);padding-top:10px}
+  .evidence-foot p {color:var(--muted);font-size:12px}
+  .market-details {border-block:1px solid var(--line);padding:10px 2px}
+  .market-details>summary {color:var(--text);font-size:13px}
+  .market-details>summary span {color:var(--quiet);font-size:11px;font-weight:400;margin-left:9px;display:inline-block}
+  .market-details .market-strip {margin:11px 0 1px}
+  .news-stream .section-head {margin:0 0 12px}
+  .news-stream .field {display:flex;gap:7px;align-items:center;white-space:nowrap;font-weight:400}
+  .news-stream .control {width:auto}
+  .news-stream .feed {gap:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .news-stream .story {border:0;border-radius:0;padding:15px 17px}
+  .news-stream .story+.story {border-top:1px solid var(--line)}
+  .reading-story h3 {font-size:16px;line-height:1.55}
+  .reading-story .story-meta {line-height:1.6;margin:0 0 6px}
+  .reading-story .text-btn {font-size:11px;margin-top:5px}
+  .news-topic {color:var(--accent);font-weight:650;margin-right:6px}
+  .practice-shortcut {border-top:2px solid #72bba8}
+  .practice-shortcut p {font-size:13px;line-height:1.8}
+  .analysis-disclosure {border:1px solid var(--line);border-radius:var(--radius);padding:13px}
+  .head .eyebrow:empty {display:none}
+  @media(max-width:1150px) {
+    .brief-grid {grid-template-columns:minmax(0,1.5fr) minmax(245px,1fr);gap:14px}
+    .lead-feature {padding:20px}
+    .lead-feature .hero-content {width:86%}
+  }
+  @media(max-width:925px) {
+    .sidebar {top:64px;max-height:calc(100dvh - 64px)}
+    .mobile-brand {margin-bottom:0}
+    .sidebar .nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:700px) {
+    .top-search,.switch-caption {display:none}
+    .brief-grid {grid-template-columns:minmax(0,1fr)}
+    .lead-feature {min-height:238px}
+    .brief-heading {margin:1px 0 15px}
+    .brief-heading .btn {min-height:36px;padding:6px 9px}
+    .evidence-panel {padding:14px}
+    .evidence-rows {margin:5px 0}
+    .evidence-row {padding:4px 0}
+    .evidence-foot {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+    .read-switch .btn {min-height:35px}
+    .brief-body {gap:15px}
+  }
+  @media(max-width:490px) {
+    .mobile-brand strong {display:none}
+    .top-start .brand {margin:0}
+    .brief-heading h1 {font-size:clamp(21px,5.7vw,28px)}
+    .lead-feature .hero-content {width:94%}
+    .lead-feature .hero-art {opacity:.32}
+    .evidence-axis {max-width:240px}
+  }
+  @media(max-width:650px) {
+    .flow,.stack,.split,.even,.brief-grid,.evidence-rows {min-width:0}
+    .flow,.stack {grid-template-columns:minmax(0,1fr)}
+    .table-wrap {min-width:0;max-width:100%}
+  }
+</style>
+<style>
+.reading-notes {margin:0}
+.reading-notes > div {padding-block:14px;border-top:1px solid var(--line)}
+.reading-notes > div:first-child {padding-top:0;border-top:0}
+.reading-notes > div:last-child {padding-bottom:0}
+.reading-notes dt {margin-bottom:4px;font-size:13px;font-weight:680;color:var(--accent)}
+.reading-notes dd {margin:0;line-height:1.7}
+</style>
+<style>
+.practice-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.practice-inputs .field{min-width:0}
+.practice-results{display:grid;gap:8px}
+.practice-result{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.practice-result small{display:block;color:var(--muted)}
+.practice-result .result-value{text-align:right}
+.practice-result .result-value b{font-size:18px}
+.practice-record{padding:12px 0;border-top:1px solid var(--line)}
+.practice-record summary{cursor:pointer;font-weight:650}
+.practice-record[open] summary{margin-bottom:12px}
+.practice-record p,.practice-note{overflow-wrap:anywhere;white-space:pre-wrap}
+.practice-notes{display:grid;gap:12px}
+@media(max-width:420px){.practice-inputs{gap:8px}.practice-result{padding:9px}.practice-result .result-value b{font-size:16px}}
+</style>
+</head>
+<body>
+<a href="#workspace" class="skip" id="skip-link">メインコンテンツへ</a>
+<div class="layout wrap">
+  <aside id="sidebar" class="sidebar" aria-label="画面メニュー"></aside>
+  <div class="main">
+    <header class="top" id="top"></header>
+    <main id="workspace" class="view" tabindex="-1"></main>
+    <footer class="view-footer">NEWS INTELLIGENCE　/　UIプロトタイプ。ニュース、株価、SBI証券との照合状況、予測と評価指標はすべて架空のデモデータです。</footer>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p>操作を確認するには、ブラウザのJavaScriptを有効にしてください。</p></noscript>
+<script>
+(()=>{
+  "use strict";
+  const days = [1, 2, 3, 5, 10, 20];
+  const cats = ["金融政策", "半導体・AI", "企業決算", "エネルギー", "地政学", "M&A", "規制・法律", "医薬品・バイオ"];
+  const markets = [
+    ["日経平均", "39,482.16", .81, "取引終了"], ["TOPIX", "2,741.42", .48, "取引終了"],
+    ["S&P 500", "5,942.80", -.36, "取引終了"], ["NASDAQ", "19,121.37", -.72, "取引終了"],
+    ["Dow Jones", "43,865.24", .14, "取引終了"], ["STOXX 600", "512.78", .28, "取引終了"]
+  ];
+  const stocks = [
+    {id:"NEXC", name:"ネクサス・チップ", region:"米国", exchange:"NASDAQ", currency:"USD", industry:"半導体", price:142.84, move:-1.34, yen:-.92, sample:86, quality:94, ready:true, line:[8,8.5,7,7.4,6.5,6.9,4.5,4.9,4.4]},
+    {id:"AURX", name:"オーロラ・コンピュート", region:"米国", exchange:"NASDAQ", currency:"USD", industry:"クラウド", price:84.32, move:2.18, yen:2.61, sample:64, quality:92, ready:true, line:[2,3.5,3,5,4,5.5,7,6.8,8]},
+    {id:"68X1", name:"蒼海エレクトロニクス", region:"日本", exchange:"東証", currency:"JPY", industry:"半導体", price:7260, move:1.62, yen:1.62, sample:55, quality:91, ready:true, line:[3,5,4,5.4,4.4,6,6.5,7,7.6]},
+    {id:"78X0", name:"北浜オートメーション", region:"日本", exchange:"東証", currency:"JPY", industry:"機械", price:3120, move:-.74, yen:-.74, sample:29, quality:83, ready:true, line:[8,6.2,6.4,7.3,6.1,6,4.4,4.2,3.5]},
+    {id:"PLTX", name:"プラトー・バイオ", region:"米国", exchange:"NYSE", currency:"USD", industry:"医薬品", price:38.74, move:1.24, yen:1.66, sample:15, quality:84, ready:true, line:[4,5,3.8,5.8,6.4,5.9,7,6.7,7.9]},
+    {id:"EURN", name:"ノルド・エナジー", region:"欧州", exchange:"Xetra", currency:"EUR", industry:"エネルギー", price:54.62, move:.93, yen:.46, sample:12, quality:72, ready:false, line:[3,5,4.7,4,6.1,5,7,6.5,7.5]}
+  ];
+  const news = [
+    {id:"chips", title:"米国、AI半導体の輸出審査を厳格化", original:"US tightens licensing reviews for advanced AI chips", summary:"先端GPUを対象とする審査が拡大。半導体メーカーの対中売上と、代替調達にかかる時間が焦点です。", cat:"半導体・AI", region:"米国", industry:"半導体", score:92, direction:-1, confidence:78, tickers:["NEXC","68X1","AURX"], source:"NI デモ通信", happened:"2026-11-06T00:40:00Z", published:"2026-11-06T01:20:00Z", caseIds:["h1","h2","h3"], groq:true, local:true},
+    {id:"cloud", title:"米クラウド大手、データセンター投資計画を上方修正", original:"Cloud provider raises data center spending plan", summary:"AI向け設備増強を前倒し。GPUとサーバー調達の拡大が見込まれます。", cat:"企業決算", region:"米国", industry:"クラウド", score:86, direction:1, confidence:73, tickers:["AURX","NEXC"], source:"Market Desk（架空）", happened:"2026-11-06T00:15:00Z", published:"2026-11-06T01:05:00Z", caseIds:["h4","h5"], groq:true, local:false},
+    {id:"boj", title:"日銀、今後の政策判断は賃金と物価を重視", original:"BOJ weighs wage and price trends for next policy move", summary:"会見を受けて為替が変動。外需企業への影響は通貨と受注動向に分けて確認します。", cat:"金融政策", region:"日本", industry:"機械", score:81, direction:0, confidence:65, tickers:["78X0","68X1"], source:"NI デモ通信", happened:"2026-11-06T04:45:00Z", published:"2026-11-06T05:10:00Z", caseIds:["h6","h7"], groq:true, local:false},
+    {id:"oil", title:"主要産油国、供給調整を来四半期まで延長", original:"Oil producers extend supply adjustment", summary:"原油価格の上振れリスクが強まり、資源株と燃料費の影響を受ける業種に注目が集まります。", cat:"エネルギー", region:"欧州", industry:"エネルギー", score:77, direction:1, confidence:61, tickers:[], source:"NI デモ通信", happened:"2026-11-06T07:10:00Z", published:"2026-11-06T08:40:00Z", caseIds:[], groq:true, local:false},
+    {id:"jpai", title:"国内メーカー、次世代パッケージの量産計画を公表", original:"Japanese supplier announces advanced packaging ramp", summary:"供給能力の増強を段階的に開始する計画。初年度の設備負担と中期の受注増が論点です。", cat:"半導体・AI", region:"日本", industry:"半導体", score:73, direction:1, confidence:69, tickers:["68X1","78X0"], source:"工業ニュース（架空）", happened:"2026-11-06T02:00:00Z", published:"2026-11-06T02:18:00Z", caseIds:[], groq:true, local:false},
+    {id:"trial", title:"プラトー・バイオ、治験の中間結果を発表", original:"Plateau Bio reports interim trial data", summary:"主要指標は改善。長期データや安全性評価の追加公表が待たれます。", cat:"医薬品・バイオ", region:"米国", industry:"医薬品", score:69, direction:1, confidence:57, tickers:["PLTX"], source:"Market Desk（架空）", happened:"2026-11-06T03:25:00Z", published:"2026-11-06T04:05:00Z", caseIds:[], groq:true, local:false},
+    {id:"trade", title:"アジアの港湾で物流停滞、代替ルートを検討", original:"Carriers weigh alternative routes amid port delays", summary:"部品輸送のリードタイムが伸びる可能性。影響の持続期間は復旧ペースに左右されます。", cat:"地政学", region:"その他アジア", industry:"機械", score:62, direction:-1, confidence:55, tickers:["78X0"], source:"NI デモ通信", happened:"2026-11-06T01:00:00Z", published:"2026-11-06T02:40:00Z", caseIds:[], groq:true, local:false},
+    {id:"eureg", title:"欧州当局、クラウドの新たな開示指針案を公開", original:"EU publishes draft cloud disclosure guidance", summary:"開示ルールの意見募集を開始。事業者の対応費用は今後の規則確定後に見通します。", cat:"規制・法律", region:"欧州", industry:"クラウド", score:56, direction:0, confidence:51, tickers:["AURX"], source:"Market Desk（架空）", happened:"2026-11-06T09:00:00Z", published:"2026-11-06T09:50:00Z", caseIds:[], groq:false, local:false},
+    {id:"acquisition", title:"中国の機器メーカー、部品会社との資本提携を発表", original:"Chinese equipment maker announces equity partnership", summary:"調達網の内製化が進む見込み。提携の規模と規制当局の判断が確認点です。", cat:"M&A", region:"中国", industry:"機械", score:52, direction:0, confidence:49, tickers:[], source:"工業ニュース（架空）", happened:"2026-11-06T05:35:00Z", published:"2026-11-06T06:10:00Z", caseIds:[], groq:false, local:false},
+    {id:"supply", title:"南米の資源会社、鉱山投資の時期を見直し", original:"South American miner revises investment schedule", summary:"需給が引き締まる可能性。具体的な供給量の変更は発表待ちです。", cat:"エネルギー", region:"その他地域", industry:"エネルギー", score:47, direction:0, confidence:45, tickers:[], source:"NI デモ通信", happened:"2026-11-06T06:40:00Z", published:"2026-11-06T07:25:00Z", caseIds:[], groq:false, local:false}
+  ];
+  const historyCases = [
+    {id:"h1", title:"高性能GPUの輸出ライセンス条件の見直し", date:"2025-08-18", source:"NI デモ通信", cat:"半導体・AI", ticker:"NEXC", similarity:94, price:112.65, actual:[-1.6,-2.1,-2.5,-3.2,-2.8,-1.7], benchmark:[-.3,-.4,-.5,-.6,-.7,-.3], volume:36, vol:12, reason:"輸出審査に伴う販売数量の変化"},
+    {id:"h2", title:"先端プロセッサーの出荷制限が追加", date:"2025-04-22", source:"Market Desk（架空）", cat:"半導体・AI", ticker:"NEXC", similarity:88, price:98.41, actual:[-1.2,-1.6,-1.9,-2.8,-2.1,-.4], benchmark:[-.4,-.5,-.6,-.8,-.9,-.5], volume:24, vol:8, reason:"対象地域への供給制約と代替需要"},
+    {id:"h3", title:"半導体の輸出対象品目が拡大", date:"2024-12-03", source:"NI デモ通信", cat:"半導体・AI", ticker:"68X1", similarity:82, price:6240, actual:[.4,.7,1.4,1.9,2.1,1.3], benchmark:[.3,.5,.6,.8,.6,.5], volume:18, vol:4, reason:"代替供給元の需要増と調達先の再選定"},
+    {id:"h4", title:"クラウド設備投資の通期見通しを引き上げ", date:"2025-10-22", source:"Market Desk（架空）", cat:"企業決算", ticker:"AURX", similarity:92, price:66.30, actual:[1.8,2.2,2.9,3.6,3.3,3.2], benchmark:[.3,.4,.3,.5,.7,.9], volume:42, vol:8, reason:"設備投資額の上振れと受注の前倒し"},
+    {id:"h5", title:"データセンターの運用計画を拡大", date:"2025-03-05", source:"NI デモ通信", cat:"企業決算", ticker:"AURX", similarity:83, price:54.23, actual:[1.1,1.5,1.7,2.4,2.2,2.4], benchmark:[.1,.3,.4,.6,.6,.8], volume:21, vol:5, reason:"コンピュート設備の増設と売上期待"},
+    {id:"h6", title:"物価の見通しを受け政策金利を据え置き", date:"2025-06-18", source:"NI デモ通信", cat:"金融政策", ticker:"78X0", similarity:88, price:2795, actual:[-.8,-.5,-.4,-.2,.1,.4], benchmark:[-.4,-.3,-.3,-.1,.1,.2], volume:16, vol:3, reason:"政策判断に伴う為替の変化"},
+    {id:"h7", title:"次回の政策決定は賃金の推移を点検", date:"2024-11-15", source:"Market Desk（架空）", cat:"金融政策", ticker:"68X1", similarity:79, price:5810, actual:[.5,.4,.3,.4,.8,.7], benchmark:[.1,.3,.4,.5,.7,.6], volume:14, vol:2, reason:"政策不確実性と海外売上の感応度"}
+  ];
+  const similarCases = n => historyCases.filter(item => n.caseIds.includes(item.id));
+  const timelineData = {
+    "金融政策":{positive:[1.3,1.1,.7,.4,.2,.1],negative:[-1.7,-1.9,-1.3,-.9,-.5,-.2],n:72},
+    "半導体・AI":{positive:[.6,1.1,1.7,2.2,1.7,.9],negative:[-.8,-1.4,-1.8,-2.6,-2.2,-1.1],n:81},
+    "企業決算":{positive:[1.9,2.3,2.1,2.7,2.4,1.7],negative:[-1.4,-2.1,-2.4,-2.8,-2.6,-1.8],n:59},
+    "エネルギー":{positive:[.7,1.2,1.6,1.9,2.2,1.2],negative:[-.4,-1,-1.1,-1.6,-1.9,-1.5],n:15},
+    "地政学":{positive:[.8,1,.7,.5,.4,.2],negative:[-1.1,-1.4,-1.9,-1.6,-1.3,-.7],n:12},
+    "M&A":{positive:[1.6,1.7,1.8,1.6,1.5,1.1],negative:[-1.3,-1.7,-1.5,-1.5,-1.1,-.8],n:8},
+    "規制・法律":{positive:[.5,.8,1.1,1.5,1.4,.8],negative:[-.5,-.9,-1.3,-1.9,-1.7,-1],n:13},
+    "医薬品・バイオ":{positive:[1.4,1.9,2.5,2.3,2.2,1.2],negative:[-1.2,-1.6,-2.1,-2.6,-2.1,-1.1],n:9}
+  };
+  const symbols = {
+    logo:'<path d="M3 16.5 8.3 11l4.1 3.2L20.7 6"/><path d="M15.8 6h4.9v4.9"/><path d="M3 20h18" opacity=".48"/>',
+    home:'<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 10h17m-10 0v10"/>',
+    globe:'<circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2c2.4 2.8 3.6 5.7 3.6 8.8s-1.2 6-3.6 8.8c-2.4-2.8-3.6-5.7-3.6-8.8s1.2-6 3.6-8.8Z"/>',
+    list:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8.5h8m-8 3.5h8m-8 3.5h5"/>',
+    history:'<path d="M4 11a8 8 0 1 1 2.2 6.2M4 6v5h5m3-3v4l3 1.7"/>',
+    watch:'<path d="M6 4h12v16l-6-4-6 4z"/>',
+    chip:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.5v3.2m6-3.2v3.2M9 18.3v3.2m6-3.2v3.2M2.5 9h3.2m-3.2 6h3.2M18.3 9h3.2m-3.2 6h3.2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/>',
+    wave:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+    target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>',
+    layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/>',
+    bars:'<path d="M4 20h16M7 17v-5m5 5V8m5 9V4"/>',
+    cog:'<circle cx="12" cy="12" r="3"/><path d="m10 3-1 2.7-2.6 1-2.7-.8-1.2 2.2 2 2v3.8l-2 2 1.2 2.2 2.7-.8 2.6 1 1 2.7h3l1-2.7 2.6-1 2.7.8 1.2-2.2-2-2v-3.8l2-2-1.2-2.2-2.7.8-2.6-1L13 3z"/>',
+    info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5m0-8h.01"/>',
+    search:'<circle cx="10.8" cy="10.8" r="5.8"/><path d="m15 15 4.8 4.8"/>',
+    menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+    close:'<path d="m6 6 12 12M18 6 6 18"/>',
+    arrow:'<path d="M4.5 12h14m-5.5-5.5L18.5 12 13 17.5"/>',
+    back:'<path d="M19.5 12h-14m5.5-5.5L5.5 12l5.5 5.5"/>',
+    lock:'<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    check:'<path d="m5 12 4 4L19 6"/>',
+    calendar:'<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 10h16"/>'
+  };
+  const navigation = [
+    ["ニュース", [["dashboard","home","マーケット・ブリーフ"],["global","globe","世界のニュース"],["summary","list","今日のまとめ"],["watch","watch","ウォッチリスト"]]],
+    ["検証と記録", [["history","history","過去の類似事例"],["practice","list","損益と判断ノート"],["compare","target","予測と実績"]]],
+    ["分析ツール", [["local","chip","ニュースを分析"],["timeline","wave","影響期間"],["training","layers","学習とモデル"],["coverage","bars","対象市場"]]],
+    ["ワークスペース", [["settings","cog","設定"],["guide","info","設計・データフロー"]]]
+  ];
+  const prefs = {minimum:4, categoryMinimum:1, quality:80, interval:7, improvement:.02, mode:"manual"};
+  const seedPredictions = [
+    {id:"p-seed", article:"chips", title:"米国、AI半導体の輸出審査を厳格化", ticker:"NEXC", cat:"半導体・AI", stamp:"2026-11-06T01:45:00Z", version:"v1.3.2", confidence:78, sample:86, estimate:[-.7,-1.2,-1.6,-2.4,-2.1,-1.3], lower:[-1.4,-2,-2.5,-3.5,-3.3,-3], upper:[.2,.1,-.4,-.8,-.6,.2]},
+    {id:"p-done", article:"", title:"クラウド大手、設備投資計画の前倒しを発表", ticker:"AURX", cat:"企業決算", stamp:"2026-09-28T08:15:00Z", version:"v1.3.1", confidence:73, sample:64, estimate:[.8,1.2,1.7,2.4,2.1,1.6], lower:[-.2,.2,.4,.8,.4,-.4], upper:[1.9,2.4,3.1,3.8,3.7,3.5]}
+  ];
+  // Each archive belongs to one dated event. A later forecast for the same ticker
+  // must wait for observations made after its own prediction timestamp.
+  const priceArchives = {
+    "p-done": {
+      reference:"AURX-20260928-close-v1", ticker:"AURX", openedAt:"2026-09-28T13:30:00Z",
+      dates:["2026-09-28","2026-09-29","2026-09-30","2026-10-02","2026-10-09","2026-10-23"],
+      open:80, closes:[80.88,81.36,81.92,82,82.16,82],
+      indexOpen:20000, indexCloses:[20040,20080,20100,20140,20140,20160],
+      volume:[12,18,28,24,21,16], quality:92
+    },
+    "p-seed": {
+      reference:"NEXC-20261106-close-v1", ticker:"NEXC", openedAt:"2026-11-06T14:30:00Z",
+      dates:["2026-11-06","2026-11-09","2026-11-10","2026-11-12","2026-11-19","2026-12-04"],
+      open:142.84, closes:[141.90,140.80,141.20,143.90,137.00,145.40],
+      indexOpen:20000, indexCloses:[20032,19906,19885,20044,19934,20204],
+      volume:[9,14,19,28,11,3], quality:91
+    }
+  };
+  const key = "news-intelligence-prototype-2026";
+  let storageWarning = false;
+  function loadData() {
+    const baseline = {experience:"beginner", practiceEntries:[], predictions:[], outcomes:{}, watchedNews:["chips"], watchedStocks:["NEXC"], trainingIds:[], evaluations:[], activeModel:"v1.3.2", settings:{...prefs}};
+    try {
+      const item = localStorage.getItem(key);
+      if (!item) return baseline;
+      const stored = JSON.parse(item);
+      return {...baseline,...stored,settings:{...prefs,...stored?.settings}};
+    } catch {
+      storageWarning = true;
+      return baseline;
+    }
+  }
+  const data = loadData();
+  if (data.experience !== "advanced") data.experience = "beginner";
+  const beginner = () => data.experience === "beginner";
+  const ui = {sort:"score", chip:"", filters:{}, caseFilter:"", horizon:5, histHorizon:5, timelineCat:"半導体・AI", timelineTicker:"", timelineDirection:"all", compareFilter:"all", draft:{}, proposed:null, menu:false, coverage:"すべて"};
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify(data));
+    } catch {
+      storageWarning = true;
+    }
+  }
+  const view = document.querySelector("#workspace");
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+  const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${symbols[name] || symbols.info}</svg>`;
+  const tag = (label, tone="") => `<span class="pill ${tone}">${esc(label)}</span>`;
+  const dot = '<i class="status-dot" aria-hidden="true"></i>';
+  const cash = (amount, currency) => new Intl.NumberFormat("ja-JP",{style:"currency",currency}).format(amount);
+  const count = value => Number(value).toLocaleString("ja-JP");
+  const signed = (number, digits=1) => number === null || number === undefined ? "—" : `${number > 0 ? "+" : number < 0 ? "−" : ""}${Math.abs(number).toFixed(digits)}`;
+  const pct = (number,digits=1) => number === null || number === undefined ? "—" : `${signed(number,digits)}%`;
+  const impact = (n,t) => tag(n>0 ? "上昇方向" : n<0 ? "下落方向" : "方向不明",t || (n>0 ? "up" : n<0 ? "down" : "neutral"));
+  const toneFor = n => n>0 ? "up" : n<0 ? "down" : "neutral";
+  const stock = id => stocks.find(item => item.id === id);
+  const article = id => news.find(item => item.id === id);
+  const period = n => `${n}営業日`;
+  const dateTime = (value, zone="Asia/Tokyo") => new Intl.DateTimeFormat("ja-JP",{timeZone:zone,month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value));
+  const stamp = value => `${new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value))} JST`;
+  const dayKey = value => new Date(Date.parse(value)+9*3600e3).toISOString().slice(0,10);
+  const round = number => Math.round(number*100)/100;
+  const avg = values => values.reduce((a,b)=>a+b,0)/values.length;
+  const demoNotice = (message,tone="") => `<div class="notice ${tone}">${icon("info")}<p>${esc(message)}</p></div>`;
+  const empty = (message, actions="") => `<div class="empty"><p>${esc(message)}</p>${actions ? `<div class="actions spaced">${actions}</div>` : ""}</div>`;
+  const link = (label, href, {type="", glyph=""}={}) => `<a class="btn ${type}" href="#${esc(href)}">${glyph?icon(glyph):""}${esc(label)}</a>`;
+  const textLink = (label, href) => `<a class="text-btn" href="#${esc(href)}">${esc(label)}${icon("arrow")}</a>`;
+  function action(label, name, {arg="", type="", glyph="", disabled=false, pressed}={}) {
+    return `<button type="button" class="btn ${type}" data-action="${esc(name)}" data-arg="${esc(arg)}"${pressed!==undefined?` aria-pressed="${pressed}"`:""}${disabled?" disabled":""}>${glyph?icon(glyph):""}${esc(label)}</button>`;
+  }
+  function watchButton(kind, id, compact=false) {
+    const isNews = kind==="news";
+    const saved = (isNews?data.watchedNews:data.watchedStocks).includes(id);
+    const label = saved?"保存済み":"ウォッチに保存";
+    if (!compact) return action(label,isNews?"watch-news":"watch-stock",{arg:id,glyph:"watch",pressed:saved});
+    return `<button type="button" class="icon-btn" data-action="${isNews?"watch-news":"watch-stock"}" data-arg="${esc(id)}" aria-pressed="${saved}" aria-label="${label}" title="${label}">${icon("watch")}</button>`;
+  }
+  function head(kicker,title,description="",actions="") {
+    return `<header class="head"><div><div class="eyebrow">${esc(kicker)}</div><h1>${esc(title)}</h1>${description?`<p>${esc(description)}</p>`:""}</div>${actions?`<div class="head-actions">${actions}</div>`:""}</header>`;
+  }
+  function section(title, body, {right="", description="", className=""}={}) {
+    return `<section class="panel ${className}"><header class="panel-head"><div><h2>${esc(title)}</h2>${description?`<p class="small muted">${esc(description)}</p>`:""}</div>${right}</header>${body}</section>`;
+  }
+  function stat(label, value, note="", tone="") {
+    return `<div class="panel compact stat"><small>${esc(label)}</small><b class="${tone}">${esc(value)}</b>${note?`<p>${esc(note)}</p>`:""}</div>`;
+  }
+  function table(headers,rows) {
+    return `<div class="table-wrap"><table><thead><tr>${headers.map(item=>`<th scope="col">${esc(item)}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(item=>`<td>${item}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }
+  function options(list, selected) {
+    return list.map(item => {
+      const [value,label] = Array.isArray(item) ? item : [item,item];
+      return `<option value="${esc(value)}"${String(value)===String(selected)?" selected":""}>${esc(label)}</option>`;
+    }).join("");
+  }
+  function select(name, label, choices, value, live=false) {
+    return `<label class="field">${esc(label)}<select class="control" name="${esc(name)}"${live?` data-live="${esc(name)}"`:""}>${options(choices,value)}</select></label>`;
+  }
+  function inputs(entries) {
+    return `<dl class="lines two-col">${entries.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
+  }
+  function steps(labels) {
+    return `<div class="steps" style="--n:${labels.length}">${labels.map(([label,description],index)=>`<div class="step"><span class="kicker">${String(index+1).padStart(2,"0")}</span><strong>${esc(label)}</strong><p class="small muted">${esc(description)}</p></div>`).join("")}</div>`;
+  }
+  const meter = (value,tone="") => `<div class="meter" role="presentation"><i class="${tone}" style="width:${Math.max(0,Math.min(100,value))}%"></i></div>`;
+  function spark(st) {
+    const points=st.line.map((v,i)=>`${i*5.8+1},${20-v*2}`).join(" ");
+    return `<svg viewBox="0 0 50 22" class="${toneFor(st.move)}" aria-hidden="true"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+  }
+  function chart(series, {title="期間別の推移", lower=[], upper=[]}={}) {
+    const all=[0,...series.flatMap(item=>item.values),...lower,...upper].filter(Number.isFinite);
+    const range=Math.max(1,Math.ceil(Math.max(...all.map(Math.abs))));
+    const x=i=>49+(days[i]-1)/19*620;
+    const y=value=>105-value/range*72;
+    const grid=[range,range/2,0,-range/2,-range].map(value=>{
+      const yy=y(value);
+      return `<line x1="49" y1="${yy}" x2="669" y2="${yy}" stroke="${value===0?"#61748d":"#27394e"}" stroke-dasharray="${value===0?"4 4":"0"}"/><text x="41" y="${yy+4}" text-anchor="end">${esc(pct(value,range%2?1:0))}</text>`;
+    }).join("");
+    const ticks=days.map((day,i)=>`<line x1="${x(i)}" y1="33" x2="${x(i)}" y2="177" stroke="#24354a"/><text x="${x(i)}" y="202" text-anchor="middle">${day}日</text>`).join("");
+    const band=lower.length===days.length&&upper.length===days.length
+      ? `<polygon points="${upper.map((v,i)=>`${x(i)},${y(v)}`).concat(lower.map((v,i)=>`${x(i)},${y(v)}`).reverse()).join(" ")}" fill="#74ded6" opacity=".16"/>` : "";
+    const graphs=series.map(({values,color,dash})=>{
+      const paths=[];
+      let part=[];
+      values.forEach((value,i)=>{
+        if (Number.isFinite(value)) part.push(`${x(i)},${y(value)}`);
+        else if (part.length) {paths.push(part);part=[];}
+      });
+      if (part.length) paths.push(part);
+      const lines=paths.map(points=>`<polyline points="${points.join(" ")}" stroke="${color}" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"${dash?' stroke-dasharray="6 4"':""}/>`).join("");
+      const dots=values.map((value,i)=>Number.isFinite(value)?`<circle cx="${x(i)}" cy="${y(value)}" r="3.4" fill="${color}" stroke="#111a28" stroke-width="1"/>`:"").join("");
+      return lines+dots;
+    }).join("");
+    return `<div class="chart-legend">${series.map(s=>`<span><i class="legend-key" style="color:${s.color}"></i>${esc(s.label)}</span>`).join("")}${band?'<span><i class="legend-key band"></i>予測区間</span>':""}</div><svg class="chart" viewBox="0 0 710 216" role="img" aria-label="${esc(title)}">${grid}${ticks}${band}${graphs}</svg>`;
+  }
+  function predictions() {return [...data.predictions,...seedPredictions];}
+  function archiveFor(prediction) {
+    const archive=priceArchives[prediction.id];
+    if (archive?.ticker===prediction.ticker && Date.parse(prediction.stamp)<Date.parse(archive.openedAt)) return archive;
+  }
+  function outcome(id) {
+    const archive=priceArchives[id];
+    if (!archive || (id!=="p-done" && data.outcomes[id]!==archive.reference)) return;
+    const returns=(prices,opening)=>prices.map(price=>(price/opening-1)*100);
+    const raw=returns(archive.closes,archive.open);
+    const market=returns(archive.indexCloses,archive.indexOpen);
+    return {...archive, raw:raw.map(round), market:market.map(round), abnormal:raw.map((value,i)=>round(value-market[i]))};
+  }
+  // Previous releases generated outcomes from the prediction itself. Only a
+  // versioned archive reference, or the original September example, is usable.
+  data.outcomes=Object.fromEntries(Object.entries(data.outcomes||{}).filter(([id,ref])=>priceArchives[id]?.reference===ref));
+  data.trainingIds=[...new Set(data.trainingIds)].filter(id=>Object.hasOwn(priceArchives,id)&&outcome(id));
+  const baseVersion = "v1.3.2";
+  function verifiedRuns() {
+    return data.evaluations.filter(run=>run.method==="chronological-scale-v1");
+  }
+  function activeScale() {
+    return verifiedRuns().find(run=>run.version===data.activeModel && run.adopted)?.scale ?? 1;
+  }
+  // Preserve old snapshots and their version labels, but never activate a
+  // model whose evaluation came from the earlier scripted demonstration.
+  if (!verifiedRuns().some(run=>run.adopted && run.version===data.activeModel)) data.activeModel=baseVersion;
+  const forecastColor="#74ded6", actualColor="#bbaeff", lossColor="#ffa1a6";
+
+  function sparkArt() {
+    return `<svg class="hero-art" viewBox="0 0 400 258" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs>
+      <pattern id="heroGrid" width="19" height="19" patternUnits="userSpaceOnUse"><path d="M19 0H0v19" fill="none" stroke="#4e8190" stroke-opacity=".28"/></pattern>
+      <linearGradient id="heroFade"><stop offset="0" stop-color="black"/><stop offset=".36" stop-color="white"/></linearGradient>
+      <radialGradient id="heroGlow"><stop offset="0" stop-color="#397a81" stop-opacity=".52"/><stop offset="1" stop-color="#397a81" stop-opacity="0"/></radialGradient>
+      <mask id="heroMask"><rect width="400" height="258" fill="url(#heroFade)"/></mask></defs>
+      <g mask="url(#heroMask)"><rect width="400" height="258" fill="url(#heroGrid)"/><ellipse cx="280" cy="133" rx="144" ry="116" fill="url(#heroGlow)"/>
+      <g fill="none" stroke="#79d5ce" stroke-opacity=".48"><path d="M39 181h67l21-21h74m-92 47h40l20-20h63v-15m33 29v31h58m-19-46v26l29 29h51M168 69h-34l-19-19H83m138 24V55l-22-22h-48m109 42V45l25-25h56m-42 55V50h83m-53 49h35l15-15h22m-72 53h50l21 22m-65-2h31l24 23h12" stroke-width="1.3"/>
+      <rect x="198" y="76" width="131" height="102" rx="11" fill="#1a3947" fill-opacity=".82" stroke-width="1.5"/><rect x="216" y="92" width="95" height="70" rx="7" fill="#214a54"/><path d="M231 138l17-18 14 11 20-20h16" stroke="#94f2df" stroke-width="2.1"/>
+      <path d="M206 67v9m15-9v9m15-9v9m15-9v9m15-9v9m15-9v9m15-9v9m15-9v9m-105 103v9m15-9v9m15-9v9m15-9v9m15-9v9m15-9v9m15-9v9m15-9v9"/>
+      <g fill="#88ebd8"><circle cx="106" cy="181" r="2.7"/><circle cx="115" cy="50" r="2.7"/><circle cx="285" cy="20" r="2.7"/><circle cx="379" cy="137" r="2.7"/><circle cx="323" cy="232" r="2.7"/><circle cx="149" cy="207" r="2.7"/></g></g></g></svg>`;
+  }
+  function marketStrip() {
+    return `<dl class="panel market-strip" aria-label="デモの主要株価指数">${markets.map(([label,price,move,status])=>`<div class="market-cell"><dt>${esc(label)}</dt><dd class="price mono">${esc(price)}</dd><dd class="move"><b class="${toneFor(move)}">${pct(move,2)}</b> <span class="muted" title="デモ更新時刻 11/07 06:15 JST">${esc(status)}</span></dd></div>`).join("")}</dl>`;
+  }
+  function newsMeta(n) {
+    return `${esc(n.source)} ・ ${esc(n.region)} ・ 発生 ${dateTime(n.happened)} / 公開 ${dateTime(n.published)} JST`;
+  }
+  function storyCard(n, compact=false) {
+    if (beginner()) {
+      return `<article class="story reading-story"><div>
+        <div class="story-meta"><span class="news-topic">${esc(n.cat)}</span> ${esc(n.source)} ・ ${dateTime(n.published)} JST</div>
+        <h3><a href="#news/${n.id}">${esc(n.title)}</a></h3><p>${esc(n.summary)}</p>
+        ${n.caseIds.length ? textLink(`過去の事例 ${n.caseIds.length}件`, `history/${n.id}`) : ""}</div>
+        <div>${watchButton("news",n.id,true)}</div></article>`;
+    }
+    const related=n.tickers.map(id=>`<a class="pill" href="#stock/${esc(id)}">${esc(id)}</a>`).join("");
+    return `<article class="story"><div>
+      <div class="tags">${tag(n.cat)}${n.caseIds.length?`<a class="pill accent" href="#history/${n.id}">過去事例 ${n.caseIds.length}件</a>`:""}${!n.groq?tag("Groq 未分析","gold"):""}</div>
+      <div class="story-meta">${newsMeta(n)}</div><h3><a href="#news/${n.id}">${esc(n.title)}</a></h3>
+      ${compact?"":`<p>${esc(n.summary)}</p>`}
+      <div class="tags">${related}${n.groq?tag(`確信スコア ${n.confidence}/100`):""}</div></div>
+      <div class="story-tail">${watchButton("news",n.id,true)}${n.groq?`<span class="impact-label">影響度 /100</span><b class="mono ${toneFor(n.direction)}">${n.score}</b>${impact(n.direction)}`:tag("分析待ち","gold")}</div></article>`;
+  }
+  function sortStories(items) {
+    return [...items].sort(ui.sort==="new"
+      ? (a,b)=>b.published.localeCompare(a.published)
+      : ui.sort==="impact"
+        ? (a,b)=>(b.groq?b.score:0)-(a.groq?a.score:0)
+        : ui.sort==="certainty"
+        ? (a,b)=>(b.groq?b.confidence:0)-(a.groq?a.confidence:0)
+        : (a,b)=>b.score-a.score);
+  }
+  function leadStory(n) {
+    return `<article class="hero lead-feature">${sparkArt()}<div class="hero-content">
+      <div class="feature-topic"><span>注目ニュース</span>${esc(n.cat)}</div>
+      <h2><a href="#news/${n.id}">${esc(n.title)}</a></h2><p>${esc(n.summary)}</p>
+      <div class="actions">${link(beginner()?"ニュースを読み解く":"ニュースを分析する",`news/${n.id}`,{type:"primary",glyph:"arrow"})}</div>
+      <div class="hero-meta">${esc(n.source)} ・ 公開 ${dateTime(n.published)} JST${beginner()?"":` ・ 影響度 ${n.score}/100`}</div></div></article>`;
+  }
+  function stockRail() {
+    const attention=st=>news.filter(n=>n.groq&&n.tickers.includes(st.id)).reduce((sum,n)=>sum+n.score,0);
+    const list=stocks.filter(st=>st.ready).sort((a,b)=>attention(b)-attention(a)).slice(0,4);
+    const content=list.map(st=>{
+      const related=news.filter(n=>n.tickers.includes(st.id));
+      return `<a class="stock-row" href="#stock/${st.id}"><div><span class="mono">${esc(st.id)}</span><span class="muted small">${esc(st.name)}</span></div>${spark(st)}
+        <div><span class="${toneFor(st.move)}">${pct(st.move,2)}</span><span class="small muted">${esc(cash(st.price,st.currency))} ・ ${related.length}件</span></div></a>`;
+    }).join("");
+    return section("ニュースの注目銘柄",content,{description:"デモの関連ニュースと前日比",right:tag("SBI照合・デモ","accent")});
+  }
+  function categoryRail() {
+    const rows=cats.slice(0,5).map(cat=>{
+      const related=news.filter(n=>n.cat===cat);
+      const dir=Math.sign(related.reduce((sum,n)=>sum+n.direction,0));
+      const tone=toneFor(dir);
+      return `<div class="theme"><span>${esc(cat)} <b class="${tone}">${dir>0?"↑":dir<0?"↓":"–"}</b></span>${meter(related.length*32,tone)}<span>${related.length}件</span></div>`;
+    }).join("");
+    return section("テーマ別動向",rows,{right:textLink("全ニュース","global")});
+  }
+  function featuredEvidence(n) {
+    const related = similarCases(n);
+    const dayIndex = days.indexOf(Number(ui.histHorizon));
+    const scale = Math.max(1, ...related.map(item => Math.abs(item.actual[dayIndex])));
+    const rows = related.map(item => {
+      const value = item.actual[dayIndex];
+      const tone = toneFor(value);
+      return `<a href="#history/${n.id}/${item.id}" class="evidence-row">
+        <span><b class="mono">${esc(item.ticker)}</b><small>${esc(item.date)}</small></span>
+        <span class="evidence-axis" aria-hidden="true"><i class="${tone}" style="width:${Math.abs(value)/scale*48}%"></i></span>
+        <strong class="mono ${tone}">${pct(value,1)}</strong></a>`;
+    }).join("");
+    const up = related.filter(item => item.actual[dayIndex] > 0).length;
+    const down = related.filter(item => item.actual[dayIndex] < 0).length;
+    return `<section class="panel evidence-panel"><header class="panel-head"><h2>過去の株価反応</h2>
+      <label class="period-picker"><span class="sr">過去の反応を比べる期間</span><select class="control" data-live="histHorizon">${options(days.map(d=>[d,period(d)+"後"]),ui.histHorizon)}</select></label></header>
+      <p class="small muted">似たニュースが出た日の価格からの変化</p>
+      <div class="evidence-rows">${rows}</div><div class="evidence-foot">
+      <p><b>${related.length}件</b>のうち上昇${up}件、下落${down}件。少数の架空事例です。</p>
+      ${textLink("事例の中身を見る",`history/${n.id}`)}</div></section>`;
+  }
+  function practiceShortcut(n) {
+    return section("損益と判断ノート",`<p class="muted">株価が上下したとき、手数料を引くといくら残るか。条件を変えて試し、自分の考えを記録できます。</p>
+      <div class="actions spaced">${link("このニュースで試算する",`practice/${n.id}/${n.tickers[0]}`,{glyph:"arrow"})}</div>`,{className:"practice-shortcut"});
+  }
+  function dashboard() {
+    const items=sortStories(news.filter(n=>n.id!=="chips"&&(!ui.chip||n.cat===ui.chip)));
+    const chips=[["","すべて"],...cats.slice(0,5).map(c=>[c,c])].map(([value,label])=>`<button type="button" class="chip" data-action="category" data-arg="${esc(value)}" aria-pressed="${ui.chip===value}">${esc(label)}</button>`).join("");
+    const indices = `<details class="market-details"${beginner()?"":" open"}><summary>世界の主要指数 <span>デモ終値 ・ 11/07 06:15 JST</span></summary>${marketStrip()}</details>`;
+    return `<header class="brief-heading"><div><time datetime="2026-11-06">2026年11月6日（金）</time><h1>マーケット・ブリーフ</h1></div>
+        ${link("今日のまとめ","summary",{glyph:"calendar"})}</header>`
+      +`<div class="flow brief-body"><div class="brief-grid top-stories">${leadStory(news[0])}${featuredEvidence(news[0])}</div>
+        ${indices}<div class="brief-grid"><section class="news-stream"><div class="section-head"><h2>重要ニュース</h2>
+        ${select("sort","並び替え",[["score","重要度順"],["new","公開が新しい順"],["impact","影響度順"],["certainty","確信スコア順"]],ui.sort,true)}</div>
+        <div class="filters" style="margin-bottom:9px">${chips}</div><div class="feed">${items.length?items.slice(0,5).map(n=>storyCard(n,true)).join(""):empty("このテーマに追加ニュースはありません。")}</div>
+        <div class="actions spaced">${textLink("すべてのニュースを検索","global")}</div></section>
+        <aside class="flow" aria-label="市場の補足情報">${beginner()?practiceShortcut(news[0])+stockRail():stockRail()+practiceShortcut(news[0])+categoryRail()}</aside></div></div>`;
+  }
+  function globalNews() {
+    const f=ui.filters;
+    const list=sortStories(news.filter(n=>{
+      const hay=[n.title,n.original,n.summary,n.cat,n.source,...n.tickers,...n.tickers.map(id=>stock(id)?.name)].join(" ").toLowerCase();
+      const matchQuery=(!f.q||hay.includes(f.q.toLowerCase()));
+      const localDone=n.local||data.predictions.some(p=>p.article===n.id);
+      return matchQuery&&(!f.cat||n.cat===f.cat)&&(!f.region||n.region===f.region)&&(!f.industry||n.industry===f.industry)
+        &&(!f.direction||n.direction===Number(f.direction))&&(!f.score||n.groq&&n.score>=Number(f.score))
+        &&(!f.similar||Boolean(n.caseIds.length)===(f.similar==="yes"))&&(!f.groq||n.groq===(f.groq==="yes"))
+        &&(!f.local||localDone===(f.local==="yes"))&&(!f.from||dayKey(n.happened)>=f.from)
+        &&(!f.to||dayKey(n.happened)<=f.to)&&(!f.publish||dayKey(n.published)===f.publish);
+    }));
+    const all=[["","すべて"]];
+    const status=[...all,["yes","済み"],["no","未分析"]];
+    const form=`<form data-form="news-search" class="fields filter-grid">
+      <label class="wide">タイトル・本文・銘柄 <input name="q" value="${esc(f.q)}" placeholder="例　半導体、NEXC"></label>
+      ${select("region","国・地域",[...all,...new Set(news.map(n=>n.region))],f.region)}
+      ${select("cat","カテゴリー",[...all,...cats],f.cat)}
+      ${select("industry","業種",[...all,...new Set(news.map(n=>n.industry))],f.industry)}
+      ${select("direction","影響方向",[...all,["1","上昇"],["-1","下落"],["0","方向不明"]],f.direction)}
+      ${select("score","影響度",[...all,["60","60以上"],["75","75以上"],["90","90以上"]],f.score)}
+      ${select("similar","類似事例",[...all,["yes","あり"],["no","なし"]],f.similar)}
+      ${select("groq","Groq分析",status,f.groq)}
+      ${select("local","ローカル分析",status,f.local)}
+      <label>発生日（開始・JST）<input type="date" name="from" value="${esc(f.from)}"></label>
+      <label>発生日（終了・JST）<input type="date" name="to" value="${esc(f.to)}"></label>
+      <label>公開日（JST）<input type="date" name="publish" value="${esc(f.publish)}"></label>
+      <div class="actions wide"><button class="btn primary" type="submit">${icon("search")}絞り込む</button>${action("条件をクリア","clear-filters")}</div></form>`;
+    return head("02 / GLOBAL NEWS","世界のニュース","発生日時と公開日時を区別して検索。ニュースの内容から関連銘柄を探せます。")
+      +`<div class="flow">${section("検索とフィルター",form)}<section><div class="section-head"><h2>ニュース ${list.length}件</h2>${select("sort","並び替え",[["score","重要度順"],["new","公開が新しい順"],["impact","影響度順"],["certainty","確信スコア順"]],ui.sort,true)}</div>
+        <div class="feed">${list.length?list.map(n=>storyCard(n)).join(""):empty("条件に一致するニュースが見つかりません。",action("条件をクリア","clear-filters"))}</div></section></div>`;
+  }
+  function summary() {
+    const order=[...news].sort((a,b)=>b.score-a.score);
+    const top=order.map((n,i)=>`<article class="rank-row"><span class="rank-no">${String(i+1).padStart(2,"0")}</span><div><h3><a class="rank-title" href="#news/${n.id}">${esc(n.title)}</a></h3><p class="small muted">${esc(n.summary)}</p><div class="tags spaced">${tag(n.cat)}${n.tickers.map(id=>tag(id)).join("")}<span class="small muted">${newsMeta(n)}</span></div></div>${n.groq?tag(`影響度 ${n.score}`,"accent"):tag("分析待ち","gold")}</article>`).join("");
+    const regions=["米国","日本","欧州","中国","その他アジア","その他地域"];
+    const regionList=regions.map(region=>{
+      const group=order.filter(n=>n.region===region);
+      return `<div class="step"><h3>${esc(region)} <span class="small muted">${group.length}件</span></h3><p class="small muted">${esc(group.map(n=>n.cat).filter((v,i,a)=>a.indexOf(v)===i).join("・"))}</p>${group.length?textLink(group[0].title,`news/${group[0].id}`):""}</div>`;
+    }).join("");
+    const moments=[...news].sort((a,b)=>a.happened.localeCompare(b.happened)).map(n=>`<div class="time-row"><div class="small muted mono">${dateTime(n.happened)}<br>発生・JST</div><div><a class="rank-title" href="#news/${n.id}">${esc(n.title)}</a><p class="small muted">公開 ${dateTime(n.published)} JST</p></div></div>`).join("");
+    return head("03 / DAILY BRIEFING","今日のニュースまとめ","2026年11月6日（金）のサンプルセッションを日本時間で集計。",tag("JST 00:00–23:59","accent"))
+      +`<div class="split"><div class="flow">${section("今日の重要ニュース TOP 10",top)}${section("発生順のタイムライン",moments)}</div><aside class="flow">${section("地域別の動き",`<div class="stack">${regionList}</div>`)}${section("市場への波及",`<p class="small muted">米国では設備投資拡大と輸出審査強化が並行し、半導体・クラウドの企業ごとに方向が異なります。日本では政策発言と為替の反応を確認します。</p>`,{right:tag("Groq要約・デモ","violet")})}</aside></div>`;
+  }
+  function relatedTable(n) {
+    const labels=["直接影響","代替需要","需要・調達"];
+    const rows=n.tickers.map((id,i)=>{
+      const st=stock(id);
+      const sign=i===1&&n.direction<0?1:n.direction;
+      const reason=n.id==="chips"
+        ? ["対象地域の販売に制約がかかる可能性","非対象製品に代替需要が流れる可能性","調達コストや納期の変化が波及する可能性"][i]
+        : `ニュースに関連する${st.industry}の事業・受注動向を確認`;
+      return [`<a class="text-btn" href="#stock/${id}">${esc(id)}</a><div>${esc(st.name)} ・ ${esc(st.region)}</div>`,
+        n.groq?impact(sign):tag("未分析","gold"),
+        n.groq?`${n.score-i*9}/100 ・ ${n.confidence-i*6}/100`:"—",
+        n.groq?`${i===0?"1〜5":"3〜10"}営業日`:"—",
+        `<strong>${esc(labels[i]||"関連")}</strong><div>${esc(reason)}</div>`,
+        `在庫調整や他市場での需要が影響を相殺する場合`];
+    });
+    return rows.length?table(["銘柄","影響方向","影響度・確信スコア","想定期間","推測の根拠","反対方向の要因"],rows):empty("デモでSBI証券との照合が完了した関連銘柄がありません。");
+  }
+  const readingNotes = {
+    chips: ["先端GPUを輸出する際の審査対象が広がりました。", "許可が下りるまで出荷できない製品が増えると、メーカーの売上が後ろにずれる可能性があります。", "対象外の製品が代わりに売れれば、企業によっては受注が増えます。", "各社の対象地域向けの売上と、代替製品の受注"],
+    cloud: ["米国のクラウド企業が、データセンターに使う予定の金額を引き上げました。", "サーバーや半導体メーカーに新しい注文が入る可能性があります。", "設備にかかる費用が先に増え、クラウド企業の利益が一時的に減る可能性もあります。", "設備投資の予定額と、取引先が発表する受注額"],
+    boj: ["日銀が、今後の金融政策を決める際に賃金と物価を重視すると説明しました。", "金利の見通しが変わると円相場が動き、海外で稼ぐ企業の円換算の売上も変わります。", "企業があらかじめ交換レートを決めていれば、為替が動いてもすぐに利益は変わりません。", "各社が決算で想定している為替レート"],
+    oil: ["主要産油国が、原油の供給量の調整を来四半期まで続けると発表しました。", "供給が絞られると原油の売値が上がり、売る側と燃料を買う側で利益への影響が分かれます。", "原油を使う量が減れば、供給を抑えても価格が下がる場合があります。", "原油在庫の増減と、実際の生産量"],
+    jpai: ["国内のメーカーが、次世代の半導体パッケージを量産する計画を公表しました。", "生産量が増えれば、これまで応えきれなかった注文を受けられる可能性があります。", "注文が増える前に工場や装置への支払いが始まれば、利益を押し下げる可能性があります。", "量産開始の時期と、確定した注文の金額"],
+    trial: ["プラトー・バイオが、治験の途中経過として主要な指標の改善を発表しました。", "治療の効果に対する期待が高まれば、今後の開発計画への評価が変わります。", "長期間の効果や安全性の結果によっては、途中段階の評価が変わります。", "次の試験結果と、安全性についての発表"],
+    trade: ["アジアの港湾で物流が滞り、輸送会社が別のルートを検討しています。", "部品の到着が遅れると製造や出荷も遅れ、売上の計上時期がずれる可能性があります。", "手持ちの部品や代替ルートで補えれば、出荷への影響は小さくなります。", "港の復旧時期と、企業が公表する出荷予定"],
+    eureg: ["欧州当局が、クラウド企業に求める情報開示の指針案を公開しました。", "新しい報告作業が加われば、対応にかかる費用が増える可能性があります。", "指針は検討中です。最終的な対象範囲が狭まれば、必要な作業も減ります。", "指針の確定内容と、対象となる企業の範囲"],
+    acquisition: ["中国の機器メーカーが、部品会社との資本提携を発表しました。", "部品を手に入れやすくなれば、生産の遅れや調達費用を抑えられる可能性があります。", "承認が遅れたり、事業を合わせる費用が増えたりすれば、効果が出るまで時間がかかります。", "規制当局の判断と、提携後の調達費用"],
+    supply: ["南米の資源会社が、鉱山への投資時期を見直しました。", "生産量の拡大が遅れれば、資源を買う企業の仕入れ価格が上がる可能性があります。", "需要が減ったり他社が増産したりすれば、価格の上昇は抑えられます。", "新しい生産計画と、ほかの鉱山の供給量"]
+  };
+  function readingPage(n, publication, practice) {
+    const [fact, effect, counter, evidence] = readingNotes[n.id] || [n.title, n.summary,
+      "ほかの出来事も同じ時期に株価へ影響する可能性があります。", "対象企業の次の開示と、市場全体の変化"];
+    const cases = similarCases(n);
+    const moves = cases.map(item => item.actual[days.indexOf(5)]);
+    let observation = "このニュースと比べられる事例はまだありません。";
+    if (moves.length) {
+      const positive = moves.filter(value => value > 0).length;
+      const negative = moves.filter(value => value < 0).length;
+      observation = `発生から5営業日後、対象企業の株価が上がったのは${positive}件、下がったのは${negative}件です。`;
+    }
+    const related = n.tickers.map(stock).filter(st => st?.ready);
+    return head("NEWS ANALYSIS", n.title, `${n.source} ・ 公開 ${stamp(n.published)} ・ 架空ニュース`, watchButton("news", n.id))
+      + `<div class="split"><div class="flow">
+        ${section("何が起きた？", `<p>${esc(fact)}</p>`, {right:tag(n.cat)})}
+        ${section("企業への影響を考える", `<dl class="reading-notes">
+          <div><dt>考えられる影響</dt><dd>${esc(effect)}</dd></div>
+          <div><dt>見方が変わる条件</dt><dd>${esc(counter)}</dd></div>
+          <div><dt>次に確認したいこと</dt><dd>${esc(evidence)}</dd></div></dl>`, {right:tag("仮説","violet")})}
+        ${section("過去の似たニュースでは？", `<p>${esc(observation)}</p>
+          ${moves.length ? '<p class="small muted spaced">少数の架空事例です。この割合から次に株価が上がる確率は求められません。</p>' : ""}
+          <div class="actions spaced">${link(moves.length ? "個々の事例を見る" : "別のニュースの事例を見る", moves.length ? `history/${n.id}` : "history", {glyph:"history"})}${action("影響期間を比較","timeline-from",{arg:n.cat,glyph:"wave"})}</div>`, {right:tag(`${cases.length}件`)})}
+      </div><aside class="flow">
+        ${section("関連する企業", related.length ? `<div class="stack">${related.map(st => textLink(`${st.name}（${st.id}）`, `stock/${st.id}`)).join("")}</div>` : '<p class="muted">このデモに登録された関連銘柄はありません。</p>')}
+        ${practice ? section("株価が動いたら損益はいくら？", `<p class="muted">架空の銘柄で、値上がり・横ばい・値下がりのときに手数料を含めて比べます。</p><div class="actions spaced">${practice}</div>`) : ""}
+        ${section("出典と詳しい分析", `<details><summary>発生時刻・原文見出し</summary>${publication}</details>
+          <div class="actions spaced">${action("ローカルAIで分析","prefill",{arg:n.id,glyph:"chip"})}</div>`)}
+      </aside></div>`;
+  }
+  function newsDetail(id) {
+    const n=article(id);
+    if (!n) return head("NEWS DETAIL","ニュースが見つかりません")+empty("ニュース一覧から選び直せます。",link("世界のニュース","global"));
+    const zone=n.region==="米国"?"America/New_York":n.region==="欧州"?"Europe/Berlin":n.region==="中国"?"Asia/Shanghai":n.region==="その他アジア"?"Asia/Singapore":n.region==="その他地域"?"America/Sao_Paulo":"Asia/Tokyo";
+    const zoneLabel=n.region==="米国"?"米東部時間":n.region==="欧州"?"中央ヨーロッパ時間":n.region==="中国"?"中国標準時":n.region==="その他アジア"?"シンガポール時間":n.region==="その他地域"?"ブラジリア時間":"日本時間";
+    const clock=inputs([["配信元",n.source],["地域・業種",`${n.region} ・ ${n.industry}`],["発生",`${dateTime(n.happened)} JST`],["公開",`${dateTime(n.published)} JST`],
+      ["現地での発生",`${dateTime(n.happened,zone)} ${zoneLabel}`],["現地での公開",`${dateTime(n.published,zone)} ${zoneLabel}`]]);
+    const target = n.tickers.map(stock).find(st => st?.ready);
+    const practice = target ? link("損益を試算する", `practice/${n.id}/${target.id}`, {type:"primary",glyph:"bars"}) : "";
+    if (data.experience !== "advanced") {
+      return readingPage(n, `${clock}<p lang="en" class="spaced">${esc(n.original)}</p>`, practice);
+    }
+    const analysis=n.groq?`<div class="stack"><div><h3>ニュースの概要</h3><p class="muted">${esc(n.summary)}</p></div>
+      <div class="two-col"><div class="step"><h4>起きたこと・重要性</h4><p class="small muted">${esc(n.title)}。${esc(n.cat)}の前提が変化する可能性があるため、関係企業の開示と照合します。</p></div>
+      <div class="step"><h4>世界経済・株式市場への波及</h4><p class="small muted">供給と需要の変化を通じて、関連する${esc(n.industry)}の事業見通しに波及する可能性があります。</p></div></div>
+      <div class="tags">${n.tickers.map(id=>`<a class="pill accent" href="#stock/${id}">${id}</a>`).join("")}${tag(`推定影響度 ${n.score}/100`,"accent")}${tag(`確信スコア ${n.confidence}/100`)}</div></div>`
+      :empty("このニュースのGroq分析は未実行のサンプルです。ローカルAIの入力画面を確認できます。");
+    const chain=n.id==="chips"
+      ? ["米国のAI半導体輸出審査が厳格化","規制対象の供給元と現地顧客に調達の制約","代替メーカーへの需要移転と、顧客側の納期延長","対中売上・コストの変化を通じて銘柄ごとに影響"]
+      : ["ニュース発生",`${n.industry}の供給元・顧客が対応`, "設備・販売の計画に反映", "業績見通しの変化が株価に波及する可能性"];
+    return head("04 / NEWS ANALYSIS",n.title,"架空ニュースの分析例",`${watchButton("news",n.id)}${action("ローカルAIで分析","prefill",{arg:n.id,type:"primary",glyph:"chip"})}`)
+      +`<div class="split"><div class="flow">${section("ニュースと出典",`${clock}<details class="spaced"><summary>原文見出し（デモ）</summary><p lang="en">${esc(n.original)}</p><p class="small muted">この見出しは架空のため、原文記事へのリンクはありません。</p></details>`,{right:tag(n.cat)})}
+        ${section("ニュース要約と市場への波及",analysis,{right:tag(n.groq?"Groq分析・デモ":"Groq未分析","violet")})}
+        ${section("関連銘柄",relatedTable(n),{description:"SBI証券の取扱照合が完了したデモ銘柄。実際の取扱状況は未確認です。",right:practice})}
+        ${section("過去事例・影響期間",`<p class="small muted">市場要因を差し引いた異常リターンを、ニュースの種類と期間ごとに確認できます。</p><div class="actions spaced">${link(n.caseIds.length?`類似事例 ${n.caseIds.length}件を見る`:"過去の事例を検索",n.caseIds.length?`history/${id}`:"history",{type:"primary",glyph:"history"})}${action("影響期間を比較","timeline-from",{arg:n.cat,glyph:"wave"})}</div>`)}</div>
+        <aside class="flow">${section("影響の連鎖",`<ol class="chain">${chain.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`)}
+        ${section("分析の根拠",`<div class="stack"><div class="step">${tag("確認情報・デモ","accent")}<p>${esc(n.title)}</p></div><div class="step">${tag("推測","violet")}<p>${esc(n.summary)}</p></div><div class="step">${tag("反対要因・不確実性","gold")}<p>企業の対策や既に織り込まれた期待により、実際の市場反応は異なる可能性があります。</p></div></div>`)}</aside></div>`;
+  }
+  function historical(id, caseId) {
+    const n=article(id);
+    const list=n ? similarCases(n)
+      : historyCases.filter(item=>!ui.caseFilter||item.cat===ui.caseFilter);
+    const item=list.find(c=>c.id===caseId)||list[0];
+    const idx=days.indexOf(Number(ui.histHorizon));
+    const resultRows=list.map(c=>`<article class="story"><div><div class="tags">${tag(c.cat)}${tag(c.ticker)}</div><div class="story-meta">${esc(c.date)} ・ ${esc(c.source)}</div><h3><a href="#history/${n?.id||"all"}/${c.id}">${esc(c.title)}</a></h3><p>類似点　${esc(c.reason)}</p></div><div class="story-tail">${tag(`類似度 ${c.similarity}%`,"accent")}</div></article>`).join("");
+    const filter=n ? link("全事例を見る","history",{glyph:"back"}) : select("caseFilter","カテゴリー",[["","すべて"],...cats],ui.caseFilter,true);
+    let chartSection=empty("この条件のデモ事例はありません。");
+    let stats="";
+    if (item) {
+      const ab=item.actual.map((v,i)=>round(v-item.benchmark[i]));
+      const matching=predictions().find(p=>p.article===n?.id&&p.ticker===item.ticker);
+      const compareSeries=[{label:"実際のリターン",values:item.actual,color:actualColor},{label:"異常リターン",values:ab,color:forecastColor}];
+      if (matching) compareSeries.push({label:"今回の予測・異常リターン",values:matching.estimate,color:lossColor,dash:true});
+      const amount=stock(item.ticker);
+      const values=list.map(c=>c.actual[idx]).sort((a,b)=>a-b);
+      const abValues=list.map(c=>round(c.actual[idx]-c.benchmark[idx]));
+      const median=values.length%2?values[Math.floor(values.length/2)]:(values[values.length/2-1]+values[values.length/2])/2;
+      const quantile = fraction => {
+        const position=(values.length-1)*fraction;
+        const lower=Math.floor(position), upper=Math.ceil(position);
+        return values[lower]+(values[upper]-values[lower])*(position-lower);
+      };
+      stats=section(`${period(ui.histHorizon)}の事例統計`,`${list.length<5?demoNotice("参考データ不足。件数が少ないため、集計値は参考値です。","warn"):""}${inputs([["類似事例数",`${list.length}件`],["平均株価変化率",pct(avg(values),2)],["中央値",pct(median,2)],["10–90パーセンタイル",`${pct(quantile(.1),2)} 〜 ${pct(quantile(.9),2)}`],["プラスだった割合",`${Math.round(values.filter(v=>v>0).length/values.length*100)}%`],["平均異常リターン",pct(avg(abValues),2)],["株価反応のばらつき",`${Math.sqrt(avg(values.map(v=>(v-avg(values))**2))).toFixed(2)} pp`]])}`,{right:select("histHorizon","期間",days.map(d=>[d,period(d)]),ui.histHorizon,true)});
+      chartSection=section("事例の株価反応",`<div class="stack"><div><h3>${esc(item.title)}</h3><p class="small muted">${esc(item.date)} ・ ${esc(item.ticker)} ・ 発生時 ${esc(cash(item.price,amount.currency))}</p></div>
+        ${chart(compareSeries,{title:"過去事例の実際のリターンと異常リターンを期間別に比較"})}
+        ${table(["期間","価格","実際のリターン","市場ベンチマーク","異常リターン"],days.map((d,i)=>[period(d),esc(cash(item.price*(1+item.actual[i]/100),amount.currency)),pct(item.actual[i],2),pct(item.benchmark[i],2),`<strong>${pct(ab[i],2)}</strong>`]))}
+        <p class="small muted">出来高変化 ${pct(item.volume,0)} ／ ボラティリティ変化 ${pct(item.vol,0)}。異常リターンは市場ベンチマークを差し引いた例です。</p></div>`);
+    }
+    if (beginner() && item) {
+      const raw = item.actual[idx], benchmark = item.benchmark[idx];
+      const difference = round(raw-benchmark);
+      const endPrice = item.price*(1+raw/100);
+      const currency = stock(item.ticker).currency;
+      return head("","過去の類似事例",n?`比較元　${n.title}`:"似た出来事のあと、株価と市場全体がどう動いたかを見比べます。",n?link("ニュース詳細へ",`news/${n.id}`,{glyph:"back"}):"")
+        +`<div class="split"><div class="flow">${section(item.title,`<div class="stack"><p class="small muted">${esc(item.ticker)} ・ ${esc(item.date)} ・ ${esc(item.source)}（架空事例）</p>
+          <p>この事例の着目点は「${esc(item.reason)}」です。</p>
+          ${inputs([["当日の株価",cash(item.price,currency)],[period(ui.histHorizon)+"後の株価",cash(endPrice,currency)],["株価の変化",pct(raw,2)],["同じ期間の市場全体",pct(benchmark,2)]])}
+          <p>市場全体との開きは <b class="${toneFor(difference)}">${signed(difference,2)}ポイント</b>です。他のニュースや為替もこの期間の株価に影響し得ます。</p>
+          <p class="small muted">比較対象は${list.length}件。${list.length<5?"事例が少なく、次に同じ反応が起きるかは判断できません。":"カテゴリーや企業が異なる事例も含まれます。"}</p>
+          <div>${link("この銘柄で損益を試す",`practice/${n?.id||"all"}/${item.ticker}`,{glyph:"arrow"})}</div></div>`,
+          {right:select("histHorizon","比較する期間",days.map(d=>[d,period(d)]),ui.histHorizon,true)})}
+          <details class="analysis-disclosure"><summary>全期間のチャートと統計を開く</summary><div class="flow">${chartSection}${stats}</div></details>
+          </div><aside class="flow">${section("比べる事例を選ぶ",`<div class="feed">${resultRows}</div>`,{right:filter})}</aside></div>`;
+    }
+    return head("05 / EVENT STUDY","過去の類似事例",n?`比較元　${n.title}`:"経済的な波及の仕組みが似たニュースを選び、実際の株価反応を比較。",n?link("ニュース詳細へ",`news/${n.id}`,{glyph:"back"}):"")
+      +`<div class="split"><div class="flow">${chartSection}${stats}</div><aside class="flow">${section("類似ニュース",list.length?`<div class="feed">${resultRows}</div>`:empty("一致する類似事例がありません。"),{right:filter})}</aside></div>`;
+  }
+  function stockPage(id) {
+    const s=stock(id);
+    if (!s) return head("EQUITY PROFILE","銘柄が見つかりません")+empty("対象市場の一覧で銘柄を確認できます。",link("対象市場","coverage"));
+    const related=news.filter(n=>n.tickers.includes(id));
+    const actions=watchButton("stock",s.id)+(s.ready?link("損益を試算する",`practice/all/${s.id}`,{type:"primary",glyph:"bars"}):"");
+    const title=head("EQUITY PROFILE",`${s.name} / ${s.id}`,`${s.region} ・ ${s.exchange} ・ ${s.currency} ・ ${s.industry}`,actions);
+    if (data.experience !== "advanced") {
+      return title+`<div class="split"><div class="flow">${section("この企業に関わるニュース",related.length?related.map(n=>`<article class="step"><h3>${textLink(n.title,`news/${n.id}`)}</h3><p class="small muted">${newsMeta(n)}</p></article>`).join(""):empty("関連するニュースはまだありません。"))}</div>
+        <aside class="flow">${section("株価の読み方",`<p class="muted">架空の株価データです。</p>${inputs([["1株あたりの終値",cash(s.price,s.currency)],["前日の終値からの変化",pct(s.move,2)]])}
+          <p class="small muted spaced">前日比は、前の取引日の終値と比べて株価がどれだけ動いたかを示します。</p>`)}
+        ${section("データの対象",inputs([["このデモでの取扱照合",s.ready?"照合済み":"未確認"],["実際の取扱状況","未確認"]]),{right:textLink("対象市場","coverage")})}</aside></div>`;
+    }
+    return title
+      +`<div class="flow"><div class="quad">${stat("サンプル価格",cash(s.price,s.currency),"デモの終値")}${stat("現地通貨建て前日比",pct(s.move,2),"デモのリターン",toneFor(s.move))}${stat("円換算前日比",pct(s.yen,2),"デモの為替換算",toneFor(s.yen))}${stat("取扱状況",s.ready?"照合済み（デモ）":"未確認","実際のSBI証券での取扱は未確認")}</div>
+      ${section("関連ニュース",related.length?`<div class="feed">${related.map(n=>storyCard(n)).join("")}</div>`:empty("表示できる関連ニュースがありません。"))}
+      ${section("モデルの適用状況",inputs([["利用可能なデータ",`${s.sample}件`],["品質スコア",`${s.quality}/100`],["適用段階",s.ready?"デモ分析対象":"候補・分析対象外"],["関連カテゴリー",[...new Set(related.map(n=>n.cat))].join("・")||"確認待ち"]]),{right:link("対象市場を見る","coverage",{glyph:"bars"})})}</div>`;
+  }
+  function watch() {
+    const articles=news.filter(n=>data.watchedNews.includes(n.id));
+    const list=stocks.filter(s=>data.watchedStocks.includes(s.id));
+    const tracked=predictions().filter(p=>data.watchedNews.includes(p.article)||data.watchedStocks.includes(p.ticker));
+    const stockRows=list.map(s=>[`<a class="text-btn" href="#stock/${s.id}">${esc(s.id)}</a><div>${esc(s.name)}</div>`,esc(s.region),esc(cash(s.price,s.currency)),`<span class="${toneFor(s.move)}">${pct(s.move,2)}</span>`,String(news.filter(n=>n.tickers.includes(s.id)).length),watchButton("stock",s.id,true)]);
+    const predictionRows=tracked.map(p=>{
+      const item=outcome(p.id), idx=days.indexOf(5);
+      return [`<a class="text-btn" href="#compare/${esc(p.id)}">${esc(p.title)}</a>`,esc(p.ticker),pct(p.estimate[idx],2),item?pct(item.abnormal[idx],2):tag("取得待ち","gold")];
+    });
+    return head("06 / WATCHLIST","ウォッチリスト","保存したニュースと銘柄を追跡し、予測時の記録と実績を確認。",link("ニュースを探す","global",{glyph:"search"}))
+      +`<div class="flow">${section(`保存したニュース ${articles.length}件`,articles.length?`<div class="feed">${articles.map(n=>storyCard(n)).join("")}</div>`:empty("保存したニュースがありません。"))}
+        ${section(`保存した銘柄 ${list.length}件`,list.length?table(["銘柄","地域","価格","前日比","関連ニュース","保存"],stockRows):empty("保存した銘柄がありません。",link("対象市場","coverage")))}
+        ${section("保存時点の予測とその後の実績",tracked.length?table(["ニュース","銘柄","5日・予測異常リターン","5日・実績異常リターン"],predictionRows):empty("ウォッチ中の予測記録がありません。",link("予測を作成","local")))}</div>`;
+  }
+
+  function supportedStocks(includeAll=false) {
+    return [["","ニュースから推定"],...stocks.filter(s=>includeAll||s.ready).map(s=>[s.id,`${s.id} ・ ${s.name}`])];
+  }
+  function inferCategory(source) {
+    const examples=[["金融政策",/金利|日銀|金融政策|inflation|central bank/i],["医薬品・バイオ",/治験|承認|バイオ|trial/i],["エネルギー",/原油|鉱山|エネルギー|oil/i],["M&A",/買収|資本提携|merger/i],["半導体・AI",/半導体|GPU|チップ|chip|AI向け/i],["企業決算",/投資|設備|決算|売上|earnings/i],["規制・法律",/規制|法案|regulat/i],["地政学",/港湾|関税|地政学|tariff/i]];
+    return examples.find(([,pattern])=>pattern.test(source))?.[0]||"";
+  }
+  function templateFor(category) {
+    return timelineData[category] || {positive:[.2,.4,.3,.3,.2,.1],negative:[-.2,-.3,-.4,-.4,-.3,-.2],n:5};
+  }
+  function templateForecast(category,ticker,direction) {
+    const group=templateFor(category);
+    const series=direction>0 ? group.positive : direction<0 ? group.negative : group.positive.map((v,i)=>(v+group.negative[i])/2);
+    const weight=ticker==="NEXC" ? .92 : ticker==="AURX" ? .88 : .76;
+    return series.map(value=>round(value*weight));
+  }
+  function scaledForecast(signal,scale) {
+    return signal.map(value=>round(value*scale));
+  }
+  function buildProposal(input) {
+    const title=input.title.trim(), body=input.body.trim(), note=input.note.trim();
+    if (!title&&!body) return {error:"見出しか本文を入力してください。デモではURLから記事を取得しません。"};
+    const sample=article(ui.draft.article);
+    const base=sample?.title===title?sample:null;
+    const full=`${title} ${body} ${note}`;
+    const cat=base?.cat||inferCategory(full)||"分類保留";
+    const hints={"金融政策":"78X0","半導体・AI":"NEXC","企業決算":"AURX","医薬品・バイオ":"PLTX","地政学":"78X0","規制・法律":"AURX"};
+    const matched=stocks.find(s=>s.ready&&(full.toUpperCase().includes(s.id)||full.includes(s.name)));
+    const ticker=input.ticker||base?.tickers[0]||matched?.id||hints[cat];
+    const st=stock(ticker);
+    if (!st?.ready) return {error:"照合済みの関連銘柄をデモデータから推定できませんでした。分析対象の銘柄を指定してください。"};
+    const group=templateFor(cat);
+    const direction=base
+      ? (base.id==="chips"&&st.id==="68X1"?1:base.direction)
+      : /厳格|制限|下方修正|減産|悪化|停滞|遅延|cut|delay/i.test(full)?-1
+        : /上方修正|増産|好調|拡大|増強|改善|承認|raises/i.test(full)?1:0;
+    const estimate=scaledForecast(templateForecast(cat,st.id,direction),activeScale());
+    const sampleCount=Math.min(st.sample,group.n);
+    const confidence=sampleCount<12?null:Math.min(85,Math.round(45+sampleCount*.39));
+    const uncertainty=sampleCount<12?1.6:.68;
+    const lower=estimate.map((v,i)=>round(v-uncertainty-i*.12));
+    const upper=estimate.map((v,i)=>round(v+uncertainty+i*.12));
+    const abs=Math.max(...estimate.map(Math.abs));
+    return {value:{article:base?.id||"",title:title||body.slice(0,76),ticker:st.id,cat,stamp:new Date().toISOString(),version:data.activeModel,confidence,
+      sample:sampleCount,estimate,lower,upper,score:Math.min(100,Math.round(abs*26)),direction,
+      evidence:`「${cat}」のサンプル反応と、${st.id}のデモデータを使って期間別の値を表示。`,input:{url:input.url.trim(),title,body,note}}};
+  }
+  function localPage() {
+    const draft=ui.draft;
+    const p=ui.proposed;
+    const form=`<form data-form="local-analysis" class="fields">
+      <label class="wide">ニュースURL（任意）<input type="url" name="url" value="${esc(draft.url)}" placeholder="https://example.com/article"></label>
+      <label class="wide">見出し<input name="title" value="${esc(draft.title)}" placeholder="ニュースのタイトル" maxlength="180"></label>
+      <label class="wide">本文<textarea name="body" placeholder="ニュースの本文や要点" maxlength="5000">${esc(draft.body)}</textarea></label>
+      <label class="wide">補足（任意）<textarea name="note" placeholder="着目したい点など" maxlength="1000">${esc(draft.note)}</textarea></label>
+      <div class="wide">${select("ticker","分析対象の銘柄",supportedStocks(),draft.ticker)}</div>
+      <p class="small muted wide">入力した内容はこのブラウザ内で扱います。URLは記録欄として使用し、記事の取得は行いません。</p>
+      <div class="actions wide"><button type="submit" class="btn primary">${icon("chip")}デモ分析を実行</button>${action("サンプルを入力","sample-input")}</div>
+      ${ui.localError?`<div class="wide" role="alert">${demoNotice(ui.localError,"error")}</div>`:""}
+    </form>`;
+    let result=empty("見出しや本文を入力すると、銘柄、異常リターンと予測区間の表示を確認できます。");
+    if (p) {
+      const idx=days.indexOf(Number(ui.horizon));
+      const daysTable=table(["期間","予測異常リターン","予測区間"],days.map((d,i)=>[period(d),`<strong class="${toneFor(p.estimate[i])}">${pct(p.estimate[i],2)}</strong>`,`${pct(p.lower[i],2)} 〜 ${pct(p.upper[i],2)}`]));
+      result=`<div class="stack">${p.sample<12?demoNotice("データ不足のサンプルです。表示値は参考値として扱います。","warn"):""}
+        <div><h3 class="wrap-any">${esc(p.title)}</h3><div class="tags spaced">${tag(p.cat)}${tag(p.ticker,"accent")}${impact(p.direction)}${tag(p.version,"violet")}</div></div>
+        <div class="trio">${stat("推定影響度",`${p.score}/100`,"デモモデルの尺度")}${stat("確信スコア",p.confidence===null?"データ不足":`${p.confidence}/100`)}${stat("参照件数（設定例）",`${p.sample}件`)}</div>
+        <div class="action-row">${select("horizon","表示期間",days.map(d=>[d,period(d)]),ui.horizon,true)}
+        <span class="small muted">選択期間 <b class="${toneFor(p.estimate[idx])}">${pct(p.estimate[idx],2)}</b> ・ 区間 ${pct(p.lower[idx],2)} 〜 ${pct(p.upper[idx],2)}</span></div>
+        ${chart([{label:"予測異常リターン",values:p.estimate,color:forecastColor}],{title:"ローカル予測と期間別の予測区間",lower:p.lower,upper:p.upper})}${daysTable}
+        <div><h4>推定の根拠</h4><p class="small muted">${esc(p.evidence)}</p>${textLink("過去の類似事例",p.article&&article(p.article)?.caseIds.length?`history/${p.article}`:"history")}</div>
+        <div class="actions">${p.savedId?link("保存済みの予測を見る",`compare/${p.savedId}`,{type:"primary",glyph:"arrow"}):action("この予測を保存","save-prediction",{type:"primary",glyph:"lock"})}</div></div>`;
+    }
+    return head("07 / LOCAL AI LAB","ローカルAIでニュースを分析","ニュースから関連銘柄と期間別の株価反応を推定する操作を試せます。",tag("外部AI通信なし・デモ","violet"))
+      +`<div class="flow">${demoNotice("この画面はローカル分析のUIデモです。架空のニュースと簡易計算から推定値を作ります。確信スコアは参考データ量を表す目安です。実際に値上がりする確率は未検証です。")}
+      <div class="split"><div class="flow">${section("分析するニュース",form,{right:tag(data.activeModel,"violet")})}${section("予測の保存と検証",steps([["予測を固定","期間、区間、モデル版を保存"],["株価実績を観測","6期間の実績と市場要因を分離"],["品質を確認","結果を学習候補として登録"]]),{right:textLink("予測と実績","compare")})}</div>
+      <div class="flow">${section("ローカル予測",result,{right:tag("ローカルAI・デモ","violet")})}</div></div></div>`;
+  }
+  function timelinePage() {
+    const grp=timelineData[ui.timelineCat];
+    const selected=stock(ui.timelineTicker);
+    const factor=selected?(selected.id==="NEXC"?.91:selected.quality/100):1;
+    const samples=selected?Math.max(2,Math.floor(Math.min(grp.n,selected.sample)*.57)):grp.n;
+    const positive=grp.positive.map(v=>round(v*factor)), negative=grp.negative.map(v=>round(v*factor));
+    const sign=ui.timelineDirection;
+    const series=[];
+    if(sign!=="negative") series.push({label:"ポジティブニュース",values:positive,color:forecastColor});
+    if(sign!=="positive") series.push({label:"ネガティブニュース",values:negative,color:lossColor});
+    const peak=values=>days[values.findIndex(v=>Math.abs(v)===Math.max(...values.map(Math.abs)))];
+    const spread=days.map((_,i)=>round((.48+i*.1)*(81/Math.max(samples,10))**.23));
+    const rows=days.map((day,i)=>[period(day),...(sign==="negative"?[]:[pct(positive[i],2)]),...(sign==="positive"?[]:[pct(negative[i],2)]),`±${spread[i].toFixed(2)} pp`]);
+    return head("08 / IMPACT TIMELINE","ニュースの影響期間","カテゴリーや銘柄を切り替え、ポジティブとネガティブで反応の時期が違うか確認します。",tag("イベントスタディ・デモ","accent"))
+      +`<div class="flow">${section("比較条件",`<div class="filters">${select("timelineCat","カテゴリー",cats,ui.timelineCat,true)}${select("timelineTicker","銘柄",[["","対象銘柄全体"],...supportedStocks().slice(1)],ui.timelineTicker,true)}${select("timelineDirection","ニュースの方向",[["all","両方"],["positive","ポジティブ"],["negative","ネガティブ"]],sign,true)}</div>`)}
+      ${samples<20?demoNotice("参考データ不足。このカテゴリー・銘柄の組み合わせはサンプル件数が少なく、反応期間は参考値です。","warn"):""}
+      <div class="trio">${stat("集計イベント数",`${samples}件`,"該当するデモイベント")}${stat("上昇側の反応ピーク",period(peak(positive)),`20営業日時点 ${pct(positive[5],2)}`,"up")}${stat("下落側の反応ピーク",period(peak(negative)),`20営業日時点 ${pct(negative[5],2)}`,"down")}</div>
+      ${section("累積異常リターンの期間別比較",`${chart(series,{title:"ポジティブ・ネガティブのデモ累積異常リターン"})}
+        <div class="spaced">${table(["期間",...(sign==="negative"?[]:["ポジティブ"]),...(sign==="positive"?[]:["ネガティブ"]),"反応のばらつき（例）"],rows)}</div>`,
+        {description:"市場全体の動きを差し引いた反応のサンプル。カテゴリー間でピークや反応の残り方を比較できます。"})}</div>`;
+  }
+  function compareStats(list) {
+    const index=days.indexOf(Number(ui.horizon));
+    const usable=list.filter(p=>outcome(p.id));
+    if (!usable.length) return `<div class="trio">${stat("表示中の予測",`${list.length}件`)}${stat("実績確定","0件")}${stat("予測誤差","未集計","観測価格のある予測が対象")}</div>`;
+    const obs=usable.map(p=>({guess:p.estimate[index],measured:outcome(p.id).abnormal[index],lower:p.lower[index],upper:p.upper[index]}));
+    const errors=obs.map(d=>d.guess-d.measured);
+    const mae=avg(errors.map(Math.abs)), mse=avg(errors.map(e=>e**2));
+    const baselineMae=avg(obs.map(d=>Math.abs(d.measured)));
+    const hit=obs.filter(d=>Math.sign(d.guess)===Math.sign(d.measured)).length;
+    const inBand=obs.filter(d=>d.measured>=d.lower&&d.measured<=d.upper).length;
+    const x=avg(obs.map(d=>d.guess)), y=avg(obs.map(d=>d.measured));
+    const xVar=obs.reduce((sum,d)=>sum+(d.guess-x)**2,0), yVar=obs.reduce((sum,d)=>sum+(d.measured-y)**2,0);
+    const correlation=xVar&&yVar?obs.reduce((sum,d)=>sum+(d.guess-x)*(d.measured-y),0)/Math.sqrt(xVar*yVar):null;
+    return section(`${period(ui.horizon)}の予測誤差`,`<div class="stack"><div class="quad">
+      ${stat("モデルの平均絶対誤差",`${mae.toFixed(2)} pp`,"小さいほど実績に近い")}
+      ${stat("市場並みと予想した場合",`${baselineMae.toFixed(2)} pp`,"同じ事例を使った平均絶対誤差")}
+      ${stat("方向が一致",`${hit} / ${obs.length}件`,`${Math.round(hit/obs.length*100)}% ・ 市場との差の符号`)}
+      ${stat("予測区間に入った実績",`${inBand} / ${obs.length}件`,`カバレッジ ${Math.round(inBand/obs.length*100)}%`)}
+      </div><p class="small muted">市場並みの場合は、銘柄と市場の騰落率の差を0ポイントと予想します。${obs.length<5?"確定した事例が少ないため、今後も同じ精度になるかは判断できません。":""}</p>
+      <details><summary>誤差の詳細</summary>${inputs([["平均二乗誤差（MSE）",`${mse.toFixed(2)} pp²`],["二乗平均平方根誤差（RMSE）",`${Math.sqrt(mse).toFixed(2)} pp`],["予測と実績の相関",correlation===null?"算出不可":correlation.toFixed(2)]])}</details></div>`,
+      {description:`表示中の予測 ${list.length}件のうち、価格記録のある ${usable.length}件を集計。pp はパーセントポイント。`});
+  }
+  function comparePage(id) {
+    const list=predictions();
+    const visible=list.filter(p=>ui.compareFilter==="all"||(ui.compareFilter==="done")===Boolean(outcome(p.id)));
+    const p=visible.find(item=>item.id===id)||visible[0];
+    const actual=p&&outcome(p.id);
+    const rows=visible.map(item=>{
+      const observed=outcome(item.id);
+      const used=data.trainingIds.includes(item.id);
+      return `<article class="story"><div><div class="tags">${tag(item.ticker)}${tag(used?"学習用に登録済み":observed?"実績確定":"取得待ち",used||observed?"accent":"gold")}</div><div class="story-meta">${stamp(item.stamp)}</div>
+        <h3><a href="#compare/${esc(item.id)}">${esc(item.title)}</a></h3><p>${esc(item.version)} ・ ${esc(item.cat)}</p></div></article>`;
+    }).join("");
+    let selected=empty("この条件の予測記録はありません。",link("ローカルAIで分析","local"));
+    if(p) {
+      const idx=days.indexOf(Number(ui.horizon));
+      const status=actual?tag("実績確定","accent"):tag("実績取得待ち","gold");
+      const qualityOk=actual&&actual.quality>=data.settings.quality;
+      const enrolled=data.trainingIds.includes(p.id);
+      const archive=archiveFor(p);
+      const filters=select("horizon","比較期間",days.map(d=>[d,period(d)]),ui.horizon,true);
+      const labels=[{label:"予測異常リターン",values:p.estimate,color:forecastColor,dash:true}];
+      if(actual) labels.push({label:"実績異常リターン",values:actual.abnormal,color:actualColor});
+      const dayRows=days.map((d,i)=>[period(d),pct(p.estimate[i],2),`${pct(p.lower[i],2)} 〜 ${pct(p.upper[i],2)}`,actual?pct(actual.raw[i],2):"取得待ち",actual?pct(actual.abnormal[i],2):"—",actual?pct(actual.volume[i],0):"—"]);
+      const priceDetails=actual?`<details><summary>計算に使った価格と日付</summary><p class="small muted">NI デモ価格記録。ドル建ての架空の株価と米国の架空の市場指数を使用。予測後の寄り付き（${stamp(actual.openedAt)}）の価格 ${esc(cash(actual.open,"USD"))}、指数 ${count(actual.indexOpen)} を起点とし、その日の終値を1営業日目とします。</p>
+        ${table(["期間","観測日（米東部）","株価終値（USD）","市場指数の終値"],days.map((d,i)=>[period(d),actual.dates[i],actual.closes[i].toFixed(2),count(actual.indexCloses[i])]))}
+        <p class="small muted">異常リターンは、各期間の銘柄の騰落率から同じ期間の市場指数の騰落率を引いた値です。</p></details>`:"";
+      const benchmark=actual
+        ? inputs([["実績の市場ベンチマーク",pct(actual.market[idx],2)],["予測と実績の差（絶対値）",`${Math.abs(actual.abnormal[idx]-p.estimate[idx]).toFixed(2)} pp`],
+          ["方向",Math.sign(actual.abnormal[idx])===Math.sign(p.estimate[idx])?"一致":"不一致"],["予測区間",actual.abnormal[idx]>=p.lower[idx]&&actual.abnormal[idx]<=p.upper[idx]?"区間内":"区間外"]])
+        : demoNotice(archive?`この予測に対応する独立したデモ価格記録は ${archive.dates.at(-1)} の終値まであります。読み込むと6期間を比較できます。`:"この予測時点と銘柄に対応する価格記録はありません。実績が得られるまで評価の対象外です。","warn");
+      const actions=actual
+        ? enrolled ? link("学習データとモデルを見る","training",{glyph:"layers"})
+          : action("学習データに登録","enroll",{arg:p.id,type:"primary",glyph:"check",disabled:!qualityOk})
+        : archive ? action("デモ実績を取り込む","fetch-outcome",{arg:p.id,type:"primary",glyph:"arrow"}) : action("価格記録のある例を見る","view-observed-example",{glyph:"history"});
+      const footer=actual?`<p class="small muted">品質スコア ${actual.quality}/100 ・ 登録基準 ${data.settings.quality}/100${qualityOk?"":" ・ 基準未達"}</p>`:"";
+      selected=section("予測と実績を比較",`<div class="stack"><div class="action-row"><div><h3 class="wrap-any">${esc(p.title)}</h3><p class="small muted">${esc(p.ticker)} ・ ${esc(p.cat)}</p></div>${status}</div>
+        ${inputs([["予測時のモデル",p.version],["予測日時",stamp(p.stamp)],["確信スコア",p.confidence===null?"データ不足":`${p.confidence}/100`],["参照データ",`${p.sample}件`]])}
+        ${p.input?.body?`<details><summary>保存した入力本文</summary><p class="wrap-any">${esc(p.input.body)}</p></details>`:""}
+        <div class="action-row">${filters}${tag("予測値は保存時に固定","violet")}</div>${chart(labels,{title:"保存済み予測と実績の異常リターン",lower:p.lower,upper:p.upper})}
+        ${table(["期間","予測異常リターン","予測区間","実際のリターン","実績異常リターン","出来高変化"],dayRows)}
+        ${benchmark}${priceDetails}<div class="actions">${actions}</div>${footer}</div>`,{right:tag("予測スナップショット","violet")});
+    }
+    return head("09 / PREDICTION VS ACTUAL","予測と実績の答え合わせ","保存したモデル版と予測値を、期間ごとの市場反応に照らして評価。",link("予測を作成","local",{glyph:"chip"}))
+      +`<div class="flow">${compareStats(visible)}<div class="split"><div class="flow">${selected}</div>
+        <aside class="flow">${section("保存した予測",rows?`<div class="feed">${rows}</div>`:empty("この条件の記録はありません。"),{right:select("compareFilter","取得状況",[["all","すべて"],["done","実績確定"],["pending","取得待ち"]],ui.compareFilter,true)})}</aside></div></div>`;
+  }
+
+  // These event-time classifications and archive release dates are fixed
+  // inputs for the historical exercise. Labels use the six later observations.
+  const researchEvents = {
+    h1:{direction:-1,available:"2025-10-01"}, h2:{direction:-1,available:"2025-06-02"},
+    h3:{direction:1,available:"2025-01-31"}, h4:{direction:1,available:"2025-12-01"},
+    h5:{direction:1,available:"2025-04-15"}, h6:{direction:0,available:"2025-07-31"},
+    h7:{direction:0,available:"2025-01-15"}
+  };
+  function trainingState() {
+    const settings=data.settings;
+    const rows=historyCases.map(c=>{
+      const event=researchEvents[c.id];
+      return {id:c.id,cat:c.cat,date:c.date,available:event.available,quality:100,
+        signal:templateForecast(c.cat,c.ticker,event.direction),
+        actual:c.actual.map((value,i)=>round(value-c.benchmark[i]))};
+    });
+    for (const p of predictions()) {
+      const observed=outcome(p.id);
+      if (!observed || !data.trainingIds.includes(p.id)) continue;
+      rows.push({id:p.id,cat:p.cat,date:p.stamp.slice(0,10),available:observed.dates.at(-1).slice(0,10),
+        quality:observed.quality,signal:templateForecast(p.cat,p.ticker,p.direction ?? Math.sign(p.estimate[3])),actual:observed.abnormal});
+    }
+    // Reserve the latest two qualifying events. An older event that still had
+    // pending labels when validation began cannot contribute to the fit.
+    const ready=rows.filter(r=>r.quality>=settings.quality).sort((a,b)=>a.date.localeCompare(b.date));
+    const test=ready.slice(-2);
+    const past=ready.filter(r=>test.length===2 && r.available<test[0].date);
+    const counts={};
+    for (const row of past) counts[row.cat]=(counts[row.cat]||0)+1;
+    const train=past.filter(r=>counts[r.cat]>=settings.categoryMinimum);
+    const last=verifiedRuns()[0];
+    let reason="";
+    if (test.length<2) reason="品質基準を満たす評価用の事例が2件必要です。";
+    else if (train.length<settings.minimum) reason=`学習用にあと${settings.minimum-train.length}件必要です。最低件数・品質基準は設定で確認できます。`;
+    else if (last && test[0].date<=last.testThrough) reason="今回の評価期間は使用済みです。前回の最終観測日より後の事例が2件そろうと、次の比較ができます。";
+    else if (last && Date.now()-Date.parse(last.trainedAt)<settings.interval*864e5) reason="設定した再学習の最短間隔を待っています。";
+    else if (!train.some(row=>row.signal.some(v=>v!==0))) reason="学習用の基準予測がすべてゼロのため、倍率を算出できません。";
+    return {train,test,counts,reason};
+  }
+  function assessScale(rows,scale) {
+    let absolute=0,squared=0,hits=0,n=0;
+    for (const row of rows) {
+      const forecast=scaledForecast(row.signal,scale);
+      forecast.forEach((guess,i)=>{
+        const difference=guess-row.actual[i];
+        absolute+=Math.abs(difference);
+        squared+=difference*difference;
+        if (Math.sign(guess)===Math.sign(row.actual[i])) hits++;
+        n++;
+      });
+    }
+    return {mae:absolute/n,rmse:Math.sqrt(squared/n),accuracy:100*hits/n};
+  }
+  function createCandidate() {
+    const t=trainingState();
+    if (t.reason) return false;
+    let cross=0,squares=0;
+    for (const row of t.train) {
+      row.signal.forEach((value,i)=>{cross+=value*row.actual[i]; squares+=value*value;});
+    }
+    // Least squares through the origin, with a nonnegative scale so that
+    // fitting the magnitude cannot reverse the direction of the news signal.
+    const scale=Math.max(0,cross/squares);
+    const current=assessScale(t.test,activeScale());
+    const candidate=assessScale(t.test,scale);
+    const diff=current.mae-candidate.mae;
+    const version=`cal-${verifiedRuns().length+1}`;
+    data.evaluations.unshift({method:"chronological-scale-v1",version,base:data.activeModel,scale,
+      current,candidate,market:assessScale(t.test,0),diff,threshold:data.settings.improvement,
+      meets:diff>0 && diff>=data.settings.improvement,trainedAt:new Date().toISOString(),
+      trainIds:t.train.map(r=>r.id),testIds:t.test.map(r=>r.id),
+      testFrom:t.test[0].date,testThrough:t.test.map(r=>r.available).sort().at(-1)});
+    save();
+    return true;
+  }
+  function canAdopt(run) {
+    return run && run===verifiedRuns()[0] && run.meets && run.diff>=data.settings.improvement && run.base===data.activeModel;
+  }
+  function trainingPage() {
+    const t=trainingState(),s=data.settings;
+    const runs=verifiedRuns(),latest=runs[0];
+    const stored=runs.filter(run=>run.adopted).map(run=>run.version);
+    const rollbackModels=[baseVersion,...stored].filter(v=>v!==data.activeModel);
+    const rollback=rollbackModels.length ? `<form data-form="rollback" class="fields"><div class="wide">${select("version","モデル版",rollbackModels,rollbackModels[0])}</div><div class="actions wide"><button type="submit" class="btn">この版に戻す</button></div></form>` : empty("採用したモデルが追加されると、ここで以前の版に戻せます。");
+    const evaluation=latest ? table(["比較対象","平均絶対誤差","RMSE","方向一致率"],
+      [["市場並み（異常リターン0%）",latest.market],[latest.base,latest.current],[latest.version,latest.candidate]].map(([name,m])=>[esc(name),`${m.mae.toFixed(3)} pp`,`${m.rmse.toFixed(3)} pp`,`${m.accuracy.toFixed(0)}%`])) : empty("候補を作成すると、同じ2事例で各モデルの誤差を比較できます。");
+    const decision=latest ? `<p class="small muted">評価対象 ${esc(latest.testIds.join("・"))} ／ ${esc(latest.testFrom)} から ${esc(latest.testThrough)} までの観測。MAE改善幅 ${signed(latest.diff,3)} pp（評価時の採用基準 ${esc(latest.threshold)} pp）。</p><div class="actions">${action(latest.version===data.activeModel?"採用中":!latest.meets?"改善基準に届かず":"候補を採用","adopt",{arg:latest.version,type:"primary",disabled:!canAdopt(latest)})}</div>` : "";
+    const history=runs.length?table(["評価日（JST）","候補","学習件数","評価件数","候補のMAE","状態"],runs.map(r=>[esc(stamp(r.trainedAt)),esc(r.version),String(r.trainIds.length),String(r.testIds.length),`${r.candidate.mae.toFixed(3)} pp`,esc(r.version===data.activeModel?"採用中":r.adopted?"採用履歴あり":r.meets?"基準達成":"見送り")])):empty("まだ時系列評価を実行していません。");
+    return head("MODEL VALIDATION","学習とモデル管理","架空の事例を日時順に分け、ニュースの影響をどれくらい大きく見積もるかを検証します。",link("再学習の条件","settings",{glyph:"cog"}))
+      +`<div class="flow"><div class="trio">${stat("学習に使える事例",`${t.train.length}件`,`設定した最低件数 ${s.minimum}件`)}${stat("評価用に取り分けた事例",`${t.test.length}件`,"各事例で6期間の市場平均との差を比較")}${stat("適用中のモデル",data.activeModel,`基準予測の ${activeScale().toFixed(3)} 倍`,"violet")}</div>
+      <div class="split"><div class="flow">
+      ${section("事例を分けて学習",`<div class="stack"><p>直近2件を評価用に確保し、その最初のニュースが出る前に20営業日分の結果が揃っていた事例で倍率を学習します。</p>${inputs([["学習に使用する事例",t.train.map(r=>r.id).join("・")||"該当なし"],["取り分けた評価事例",t.test.map(r=>r.date+" "+r.id).join(" ／ ")||"該当なし"]])}<p class="small muted">${esc(t.reason||"設定した件数と品質の条件を満たしました。")}</p><div class="actions">${action("候補を作成して比較","train",{type:"primary",glyph:"layers",disabled:!!t.reason})}${link("実績を登録","compare",{glyph:"target"})}</div></div>`)}
+      ${section("同じ期間で誤差を比較",`<div class="stack">${evaluation}${decision}<p class="small muted">平均絶対誤差（MAE）は予測と観測のずれの平均です。1・2・3・5・10・20営業日を同じ重みで集計します。評価対象は少数の架空事例で、実取引での収益性は未検証です。</p></div>`)}
+      ${section("評価履歴",history+(data.evaluations.length>runs.length?'<p class="small muted spaced">旧版の固定スコアは評価対象外です。当時保存した予測は「予測と実績」で確認できます。</p>':""))}</div>
+      <aside class="flow">${section("カテゴリー別の学習候補",table(["カテゴリー","確定件数","件数条件"],cats.map(cat=>[esc(cat),`${t.counts[cat]||0}件`,(t.counts[cat]||0)>=s.categoryMinimum?"充足":"不足"])),{description:`カテゴリーごとの最低 ${s.categoryMinimum}件。過去事例には6期間すべての観測が収録されています。`})}
+      ${section("モデルを戻す",rollback,{description:"変更は次に作成する予測から適用されます。保存済みの予測は当時の値で比較できます。"})}</aside></div></div>`;
+  }
+  function coveragePage() {
+    const items=stocks.filter(s=>ui.coverage==="すべて"||s.region===ui.coverage);
+    const rows=items.map(s=>{
+      const linked=news.filter(n=>n.tickers.includes(s.id));
+      const dayIndex=days.indexOf(5);
+      const measured=predictions().filter(p=>p.ticker===s.id && outcome(p.id));
+      const hits=measured.filter(p=>Math.sign(p.estimate[dayIndex])===Math.sign(outcome(p.id).abnormal[dayIndex])).length;
+      return [`<a class="text-btn" href="#stock/${s.id}">${esc(s.id)}</a><div>${esc(s.name)}</div>`,`${esc(s.region)} ・ ${esc(s.exchange)}<div>${esc(s.currency)} ・ ${esc(s.industry)}</div>`,
+        s.ready?tag("照合済み・デモ","accent"):tag("未確認","gold"),`${s.sample}件`,`${linked.length}件`,`${s.quality}/100`,s.ready?tag("デモ適用","accent"):tag("データ不足","gold"),
+        esc([...new Set(linked.map(n=>n.cat))].join("・")||"—"),measured.length?`${hits} / ${measured.length}件`:"確定記録なし"];
+    });
+    return head("11 / MARKET COVERAGE","分析対象の市場と銘柄","取扱確認と学習データの品質から、ローカル分析を適用する範囲を段階的に広げます。",tag("SBI照合の表示・デモ","accent"))
+      +`<div class="flow">${demoNotice("掲載企業・価格・取扱照合結果は架空です。対象への追加には実際のSBI証券の取扱情報との照合が必要です。","warn")}
+        <div class="trio">${stat("日本","大型株から開始","時刻 JST ・ 通貨 JPY")}${stat("米国","大型株から開始","時刻 ET ・ 通貨 USD")}${stat("欧州","準備・照合中","市場ごとの休日と通貨を確認")}</div>
+        ${section("銘柄ごとのデータと適用状態",table(["銘柄","市場・通貨","SBI取扱","参照件数（設定例）","ニュース","品質","適用","カテゴリー","5営業日後の方向一致"],rows),{description:"方向一致は、価格記録のある架空の予測について、一致件数と評価件数を表示します。",right:select("coverage","地域",["すべて","日本","米国","欧州"],ui.coverage,true)})}
+        ${section("市場を追加するときの確認",steps([["取扱を照合","SBI証券の取扱、取引所、通貨を確認"],["データを点検","学習件数、流動性、イベント時刻、取引日を確認"],["評価後に適用","取引後の発表は次の営業日を反応起点として集計"]]))}</div>`;
+  }
+  const practiceDrafts = new Map();
+  const reflectionDrafts = new Map();
+
+  function scenarioFor(terms) {
+    const fields = ["entry", "shares", "fee", "rise", "fall"];
+    if (!terms || fields.some(key => terms[key] == null || String(terms[key]).trim() === "")) return null;
+    const [entry, shares, fee, rise, fall] = fields.map(key => Number(terms[key]));
+    if (![entry, shares, fee, rise, fall].every(Number.isFinite) || entry <= 0 ||
+        !Number.isSafeInteger(shares) || shares < 1 || fee < 0 || rise <= 0 || fall <= 0 || fall > 100) return null;
+    const principal = entry * shares;
+    const capital = principal + fee;
+    const breakEven = entry + 2 * fee / shares;
+    const rows = [["値上がり", rise], ["横ばい", 0], ["値下がり", -fall]].map(([name, move]) => {
+      const price = entry * (1 + move / 100);
+      const net = principal * (move / 100) - 2 * fee;
+      return {name, move, price, net, rate: net / capital * 100};
+    });
+    if (![capital, breakEven, ...rows.flatMap(r => [r.price, r.net, r.rate])].every(Number.isFinite)) return null;
+    return {capital, breakEven, rows};
+  }
+
+  function practiceAmount(amount, currency, showSign = false) {
+    const value = Math.abs(amount);
+    const digits = currency === "JPY" ? 0 : 2;
+    const unit = 10 ** -digits;
+    const text = value > 0 && value < unit ? `${cash(unit, currency)}未満` : cash(value, currency);
+    return `${amount < 0 ? "−" : amount > 0 && showSign ? "+" : ""}${text}`;
+  }
+  function practiceRate(value) {
+    if (value !== 0 && Math.abs(value) < .01) return `${value < 0 ? "−" : "+"}0.01%未満`;
+    return pct(value, 2);
+  }
+
+  function practiceContext(articleId, tickerId) {
+    const n = article(articleId);
+    const st = [stock(tickerId), ...((n?.tickers || []).map(stock)), ...stocks].find(s => s?.ready);
+    const key = `${n?.id || ""}/${st.id}`;
+    if (!practiceDrafts.has(key)) practiceDrafts.set(key, {
+      ticker: st.id, entry: String(st.price), shares: "10", fee: st.currency === "JPY" ? "50" : "1",
+      rise: "5", fall: "5", choice: "観察を続ける", reason: ""
+    });
+    return {key, n, draft: practiceDrafts.get(key)};
+  }
+  function practiceInputs(draft, st) {
+    const numberField = (key, label, limits) => `<label class="field">${esc(label)}
+      <input class="control" type="number" name="${key}" value="${esc(draft[key])}" ${limits} required></label>`;
+    const unit = st.currency;
+    return `<div class="stack">
+      ${select("ticker", "試算する架空銘柄", stocks.filter(s => s.ready).map(s => [s.id, `${s.name}（${s.id}）`]), st.id)}
+      <div class="practice-inputs">
+        ${numberField("entry", `1株の購入価格（${unit}）`, 'min="0" step="any"')}
+        ${numberField("shares", "仮の保有株数", 'min="1" step="1"')}
+        ${numberField("rise", "値上がり幅（%）", 'min="0" step="any"')}
+        ${numberField("fall", "値下がり幅（%）", 'min="0" max="100" step="any"')}
+      </div>
+      ${numberField("fee", `1回の手数料（${unit}）`, 'min="0" step="any"')}
+      <p class="small muted">手数料は購入時と売却時に各1回かかる設定です。配当・税金・為替の変動は含みません。</p></div>`;
+  }
+  function practiceResults(draft, st) {
+    const scenario = scenarioFor(draft);
+    if (!scenario) return demoNotice("購入価格と値動きは0より大きい数、株数は正の整数、手数料は0以上で入力してください。値下がり幅の上限は100%です。","warn");
+    const {capital, breakEven, rows} = scenario;
+    const currency = st.currency;
+    const detail = data.experience === "advanced"
+      ? inputs([["購入時の支払額（手数料込み）", practiceAmount(capital, currency)],
+          ["損益分岐の売値（1株・概算）", practiceAmount(breakEven, currency)]])
+      : `<p class="small muted">横ばいの行を見ると、値動きがなくても手数料が損益に影響することが分かります。</p>`;
+    return `<div class="stack"><div class="practice-results">${rows.map(r => `<div class="practice-result"><div>
+      <b>${r.name}</b> <span class="muted small">${practiceRate(r.move)}</span><small>仮の売値 ${practiceAmount(r.price, currency)}</small></div>
+      <div class="result-value"><b class="${toneFor(r.net)}">${practiceAmount(r.net, currency, true)}</b><small>${practiceRate(r.rate)}</small></div>
+      </div>`).join("")}</div>${detail}<p class="small muted">損益率の分母は、購入価格 × 株数 ＋ 購入時手数料です。</p></div>`;
+  }
+
+  function practiceEntries() {
+    return Array.isArray(data.practiceEntries) ? data.practiceEntries.filter(e =>
+      e && typeof e.id === "string" && Number.isFinite(Date.parse(e.at)) &&
+      stock(e.ticker) && scenarioFor(e.terms) && typeof e.reason === "string") : [];
+  }
+  function practiceJournal() {
+    const entries = practiceEntries();
+    if (!entries.length) return empty("保存した判断メモがここに表示されます。");
+    return entries.map(e => {
+      const st = stock(e.ticker);
+      const sim = scenarioFor(e.terms);
+      const reflections = Array.isArray(e.reflections) ? e.reflections.filter(r =>
+        r && typeof r.text === "string" && Number.isFinite(Date.parse(r.at))) : [];
+      return `<details class="practice-record" data-record-id="${esc(e.id)}">
+        <summary>${esc(st.name)} ・ ${esc(e.choice)} <span class="muted small">${esc(stamp(e.at))}</span></summary>
+        <div class="stack">${e.articleTitle ? `<p class="muted small">関連ニュース　${esc(e.articleTitle)}</p>` : ""}
+        <p class="practice-note">${esc(e.reason)}</p>
+        ${inputs([["記録時の購入条件", `${practiceAmount(Number(e.terms.entry),st.currency)} × ${count(e.terms.shares)}株`],
+          ["手数料（片道）", practiceAmount(Number(e.terms.fee),st.currency)],
+          ...sim.rows.map(r => [`${r.name} ${practiceRate(r.move)} の試算損益`, practiceAmount(r.net,st.currency,true)])])}
+        ${reflections.map(r => `<div><h4>振り返り <small class="muted">${esc(stamp(r.at))}</small></h4><p>${esc(r.text)}</p></div>`).join("")}
+        <form data-practice-reflect="${esc(e.id)}" class="practice-notes"><label class="field">後から気づいたこと
+        <textarea class="control" name="reflection" maxlength="1000" required>${esc(reflectionDrafts.get(e.id) || "")}</textarea></label>
+        <div><button class="btn" type="submit">振り返りを追記</button></div></form></div></details>`;
+    }).join("");
+  }
+  function practicePage(articleId, tickerId) {
+    const {key, n, draft} = practiceContext(articleId,tickerId);
+    const st = stock(draft.ticker);
+    const note = `<div class="practice-notes">${select("choice", "今の判断", ["観察を続ける", "仮に保有する"], draft.choice)}
+      <label class="field">そう考えた理由と、考えを見直す条件
+      <textarea class="control" name="reason" maxlength="1000" placeholder="例：新しい受注額が分かるまで、判断を保留する。" required>${esc(draft.reason)}</textarea></label>
+      <div><button type="submit" class="btn primary">${icon("watch")}条件と理由を保存</button></div></div>`;
+    return head("SCENARIO LAB","損益シミュレーション","架空の株を買って売った場合の利益と損失を、現地通貨で試算します。")
+      + `<div class="flow">${n ? `<p>関連ニュース　${textLink(n.title,`news/${n.id}`)}</p>` : ""}
+        <form data-practice-plan="${esc(key)}" class="flow">
+        <div class="even">${section("試算の条件", practiceInputs(draft,st))}
+        ${section("往復の手数料を引いた損益", `<div data-practice-results aria-live="polite">${practiceResults(draft,st)}</div>`,{description:"入力した3通りの仮定で計算した金額です。"})}</div>
+        ${section("判断理由を記録",note,{description:"当時のニュース・試算条件と一緒に保存します。"})}</form>
+        ${section("判断メモ",practiceJournal(),{description:"記録を開くと、当時の試算と理由を読み返して振り返りを追記できます。"})}</div>`;
+  }
+
+  document.addEventListener("input", event => {
+    const field = event.target;
+    const form = field.form;
+    if (form?.hasAttribute("data-practice-reflect")) {
+      reflectionDrafts.set(form.dataset.practiceReflect, field.value);
+      return;
+    }
+    if (!form?.hasAttribute("data-practice-plan") || field.name === "ticker") return;
+    const draft = practiceDrafts.get(form.dataset.practicePlan);
+    if (!draft || !Object.hasOwn(draft, field.name)) return;
+    draft[field.name] = field.value;
+    if (field.type === "number") form.querySelector("[data-practice-results]").innerHTML = practiceResults(draft,stock(draft.ticker));
+  });
+  document.addEventListener("change", event => {
+    const field = event.target;
+    const form = field.form;
+    if (!form?.hasAttribute("data-practice-plan") || field.name !== "ticker") return;
+    const st = stock(field.value);
+    if (!st?.ready) return;
+    const [,articleId] = currentRoute();
+    history.replaceState(null,"",`#practice/${article(articleId)?.id || "all"}/${st.id}`);
+    render();
+    view.querySelector("[data-practice-plan] [name=ticker]").focus({preventScroll:true});
+  });
+  document.addEventListener("submit", event => {
+    const form = event.target;
+    if (form.hasAttribute("data-practice-plan")) {
+      event.preventDefault();
+      const {ticker, reason, choice, ...terms} = Object.fromEntries(new FormData(form));
+      if (!scenarioFor(terms) || !stock(ticker)?.ready) { notify("試算の条件を確認してください。"); return; }
+      if (!reason.trim()) { form.elements.reason.focus(); notify("判断した理由を入力してください。"); return; }
+      const [, articleId] = currentRoute();
+      const n = article(articleId);
+      const at = new Date().toISOString();
+      const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      data.practiceEntries = [{id, at, ticker, terms, choice, reason:reason.trim(),
+        articleId:n?.id || "", articleTitle:n?.title || "", reflections:[]}, ...practiceEntries()];
+      practiceDrafts.get(form.dataset.practicePlan).reason = "";
+      save();
+      render();
+      view.querySelector("[data-record-id] summary").focus();
+      notify("試算の条件と判断理由を保存しました。");
+    } else if (form.hasAttribute("data-practice-reflect")) {
+      event.preventDefault();
+      const entry = practiceEntries().find(e => e.id === form.dataset.practiceReflect);
+      const text = form.elements.reflection.value.trim();
+      if (!entry || !text) { form.elements.reflection.focus(); notify("気づいたことを入力してください。"); return; }
+      if (!Array.isArray(entry.reflections)) entry.reflections = [];
+      entry.reflections.push({at:new Date().toISOString(), text});
+      reflectionDrafts.delete(entry.id);
+      save();
+      render();
+      const details = [...view.querySelectorAll("[data-record-id]")].find(el => el.dataset.recordId === entry.id);
+      details.open = true;
+      details.querySelector("summary").focus();
+      notify("振り返りを追記しました。");
+    }
+  });
+
+  function settingsPage() {
+    const s=data.settings;
+    const form=`<form data-form="settings" class="fields">
+      <label>全体の最低データ数<input type="number" name="minimum" min="1" max="1000000" step="1" value="${esc(s.minimum)}" required></label>
+      <label>カテゴリーごとの最低データ数<input type="number" name="categoryMinimum" min="1" max="100000" step="1" value="${esc(s.categoryMinimum)}" required></label>
+      <label>最低品質スコア / 100<input type="number" name="quality" min="0" max="100" step="1" value="${esc(s.quality)}" required></label>
+      <label>再学習の最短間隔（日）<input type="number" name="interval" min="0" max="365" step="1" value="${esc(s.interval)}" required></label>
+      <label>採用に必要なMAE改善幅（pp）<input type="number" name="improvement" min="0" max="3" step=".01" value="${esc(s.improvement)}" required></label>
+      ${select("mode","再学習の実行",[["manual","手動"],["auto","条件を満たすと候補を作成"]],s.mode)}
+      <div class="actions wide"><button class="btn primary" type="submit">${icon("check")}設定を保存</button></div></form>`;
+    return head("12 / SETTINGS","設定","予測結果の蓄積と、ローカル学習を更新するための条件を管理。",tag("このブラウザに保存","violet"))
+      +`<div class="split"><div class="flow">${section("再学習とモデル採用の条件",form,{description:"データを1件分析してもモデルは自動で置き換わりません。性能比較の結果を確認して採用します。"})}</div>
+      <aside class="flow">${section("接続と時刻",inputs([["ニュース要約","Groq API（UIサンプル）"],["ローカルAI","外部AIへの通信なし"],["ニュースまとめ","Asia/Tokyo（JST）"],["海外市場の時刻","現地時刻も表示"],["保存先","このブラウザのローカル領域"],["稼働環境","ブラウザのオフラインデモ"]]))}
+      ${section("表示の選び方",`<p>「入門」では、ニュースの要点と、考えを見直す条件から読めます。「詳細」では、銘柄別の影響や期間別の予測誤差を調べられます。画面上部でいつでも切り替えられます。</p>`)}
+      ${section("データの状態",`<p class="small muted">予測、ウォッチリスト、判断メモ、学習候補、表示設定はこのブラウザに保存します。別のブラウザや端末ではサンプルの初期状態が開きます。</p>`)}</aside></div>`;
+  }
+  function guidePage() {
+    const colors=[["背景","#0c111a"],["パネル","#131d2b"],["操作","#74ded6"],["上昇","#79e3aa"],["下落","#ffa1a6"],["注意","#f4c984"],["ローカル","#bbaeff"]];
+    const flows=`<div class="even">${section("ニュースの理解・市場分析",`<ol class="chain"><li>ニュース配信元から記事・発生時刻を収集</li><li><strong>Groq API</strong>で日本語の要約と関連銘柄の仮説を作成</li><li>ニュース詳細と日次まとめに、根拠・反対要因と併記</li></ol>`,{right:tag("外部AI・設計","accent")})}
+      ${section("予測と学習",`<ol class="chain"><li>ユーザーがニュース本文または保存済み記事を選択</li><li><strong>ローカルAI</strong>が分類・埋め込み・類似検索・推論</li><li>推定区間とモデル版を、時点付きの予測として保存</li></ol>`,{right:tag("ローカルAI・設計","violet")})}</div>`;
+    const rows=navigation.flatMap(([group,links])=>links.filter(([id])=>id!=="guide").map(([id,,label])=>[esc(group),`<a class="text-btn" href="#${id}">${esc(label)}</a>`,esc({
+      dashboard:"優先ニュース、主要指数、注目銘柄",global:"タイトル、日時、地域、銘柄で絞り込み",summary:"日次TOP10、地域別動向、発生順",
+      history:"類似事例の実際と異常リターンを確認",practice:"手数料を含む損益の試算と判断の記録",watch:"記事・銘柄の保存と予測の追跡",local:"ニュース入力、期間別の予測・区間、予測保存",
+      timeline:"カテゴリー・方向ごとの反応時期を比較",compare:"予測時点の値を実績と照合し、教師データへ登録",
+      training:"再学習、評価、採用、ロールバック",coverage:"取扱確認と市場ごとの段階的な拡大",settings:"データ・品質・採用の条件を設定"
+    }[id])]));
+    return head("13 / DESIGN NOTES","設計とデータフロー","画面の使い方、表示パターン、外部ニュース分析とローカル学習の役割分担。",tag("UI仕様","accent"))
+      +`<div class="flow">${flows}
+      ${section("ローカル学習のデータフロー",`<div class="flow">${steps([["予測を保存","ニュース、銘柄、時点、期間、モデル版を記録"],["実績データを取り込む","株価取得はAI処理と分離。市場要因を差し引き、異常リターンを計算"],["品質と時系列を検査","確定した実績を教師データにし、将来情報を過去の予測に使わない"]])}
+      ${steps([["しきい値を確認","全体・カテゴリー別の件数と品質を確認"],["候補を評価","時間順に切った評価データで現行と比較"],["条件を満たせば採用","モデルと使用データを管理し、前の版にも戻せる"]])}</div>`,{description:"本実装ではニュース、価格、予測、モデルを個別に保存し、参照IDで結び付けます。"})}
+      ${section("デザインシステム",`<div class="stack"><div class="palette">${colors.map(([name,hex])=>`<div class="swatch"><i style="background:${hex}"></i><span>${esc(name)}<br>${hex}</span></div>`).join("")}</div>
+      <div class="tags">${impact(1)}${impact(-1)}${impact(0)}${tag("取得待ち","gold")}${tag("データ不足","gold")}${tag("Groq分析・デモ","violet")}${tag("ローカル処理・デモ","accent")}</div>
+      <p class="small muted">共通部品はニュースカード、銘柄行、期間別チャート、状態ラベル、フォーム、データ表。影響方向は色と文字で区別し、モバイルではニュースと主要操作を先に表示します。</p>
+      ${empty("一致するデータがないときの表示例。")}${demoNotice("取得待ち、データ不足、エラーはそれぞれ理由を表示します。","warn")}</div>`)}
+      ${section("画面と操作",table(["グループ","画面","操作"],rows))}
+      ${section("本実装で接続する機能",`<p class="muted small">ニュース・価格取得、SBI取扱の更新、Groqによる要約、ローカルの埋め込み・推論・学習を別々の処理にします。このプロトタイプは架空データとブラウザ保存で操作を再現します。</p>`)}</div>`;
+  }
+
+  const pages={dashboard,global:globalNews,summary,news:newsDetail,history:historical,stock:stockPage,watch,practice:practicePage,
+    local:localPage,timeline:timelinePage,compare:comparePage,training:trainingPage,coverage:coveragePage,settings:settingsPage,guide:guidePage};
+  const parentPage={news:"global",stock:"coverage"};
+  const sidebar=document.querySelector("#sidebar");
+  const top=document.querySelector("#top");
+  const toast=document.querySelector("#toast");
+  let toastTimer;
+  const menuLabel=()=>ui.menu?"メニューを閉じる":"メニューを開く";
+  const brand=(extra="")=>`<a href="#dashboard" class="brand ${extra}" aria-label="NEWS INTELLIGENCE ダッシュボード"><span class="mark">${icon("logo")}</span><span><strong>NEWS INTELLIGENCE</strong><small>MARKET RESEARCH DESK</small></span></a>`;
+  function currentRoute() {
+    try {
+      const [page,id,sub]=location.hash.slice(1).split("/").map(decodeURIComponent);
+      return [Object.hasOwn(pages,page)?page:"dashboard",id,sub];
+    } catch {
+      return ["dashboard"];
+    }
+  }
+  function renderChrome(page) {
+    const active=parentPage[page]||page;
+    const groups = navigation.map(([group,items])=>{
+      const links = items.map(([id,glyph,label])=>`<a href="#${id}" class="nav-link"${active===id?' aria-current="page"':""}>${icon(glyph)}${esc(label)}</a>`).join("");
+      if (beginner() && group==="分析ツール") {
+        return `<details class="nav-tools"${items.some(([id])=>id===active)?" open":""}><summary class="nav-label">${group}</summary><div class="navgroup">${links}</div></details>`;
+      }
+      return `<div class="navgroup"><span class="nav-label">${esc(group)}</span>${links}</div>`;
+    });
+    sidebar.innerHTML=`${brand()}<nav class="nav" aria-label="画面一覧">${groups.join("")}</nav>
+      <div class="sidebar-footer"><span>${dot}オフラインで利用可能</span></div>`;
+    const label=navigation.find(([,items])=>items.some(([id])=>id===active))?.[0]||"ニュース";
+    top.innerHTML=`<div class="top-start"><button type="button" class="icon-btn menu-button" data-action="menu" aria-controls="sidebar" aria-label="${menuLabel()}" aria-expanded="${ui.menu}">${icon(ui.menu?"close":"menu")}</button>
+      ${brand("mobile-brand")}<span class="top-section">${esc(label)}</span><span class="demo">${dot}架空データ</span></div>
+      <div class="top-end"><form class="top-search" data-form="global-search" role="search">${icon("search")}<label for="top-query" class="sr">ニュースを検索</label><input id="top-query" name="q" type="search" placeholder="ニュース・銘柄を検索" value="${page==="global"?esc(ui.filters.q):""}"></form>
+      <div class="read-switch" role="group" aria-label="株式の理解度に合わせた表示"><span class="switch-caption">表示</span>
+        ${action("入門","experience",{arg:"beginner",pressed:beginner()})}
+        ${action("詳細","experience",{arg:"advanced",pressed:!beginner()})}</div></div>`;
+    sidebar.classList.toggle("open",ui.menu);
+  }
+  function render(restore) {
+    const [page,id,sub]=currentRoute();
+    document.body.dataset.experience=data.experience;
+    renderChrome(page);
+    view.innerHTML=pages[page](id,sub);
+    const title=view.querySelector("h1")?.textContent;
+    document.title=title?`${title} | NEWS INTELLIGENCE`:"NEWS INTELLIGENCE";
+    if (restore) {
+      const matching=[...document.querySelectorAll(restore.selector)].find(node=>node.getAttribute(restore.attribute)===restore.value&&(!restore.arg||node.dataset.arg===restore.arg));
+      matching?.focus({preventScroll:true});
+    }
+  }
+  function notify(message) {
+    toast.textContent=`${message}${storageWarning?" ブラウザの保存領域を利用できないため、再読み込みすると今回の変更は失われます。":""}`;
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>{toast.textContent="";},4600);
+  }
+  function go(hash) {
+    if (location.hash===`#${hash}`) {
+      render();
+      view.focus({preventScroll:true});
+    } else {
+      location.hash=hash;
+    }
+  }
+  function preset(n) {
+    ui.draft={article:n.id,title:n.title,body:n.summary,url:"",note:"",ticker:""};
+    ui.proposed=null;
+    ui.localError="";
+  }
+  function changeSaved(kind,id) {
+    const list=kind==="watch-news"?data.watchedNews:data.watchedStocks;
+    const index=list.indexOf(id);
+    if(index===-1) list.push(id);
+    else list.splice(index,1);
+    save();
+    notify(index===-1?"ウォッチリストに保存しました。":"ウォッチリストから外しました。");
+  }
+  document.addEventListener("click",event=>{
+    const button=event.target.closest("[data-action]");
+    if(!button||button.disabled) return;
+    const {action:name,arg}=button.dataset;
+    const restore={selector:"[data-action]",attribute:"data-action",value:name,arg};
+    switch(name) {
+      case "experience": {
+        if (arg===data.experience || !["beginner","advanced"].includes(arg)) return;
+        const drafts = [...document.querySelectorAll("form[data-form]")].map(form=>({
+          name:form.dataset.form, fields:new FormData(form)
+        }));
+        const openedNotes = [...view.querySelectorAll("[data-record-id][open]")].map(el=>el.dataset.recordId);
+        data.experience=arg;
+        save();
+        render(restore);
+        for (const form of document.querySelectorAll("form[data-form]")) {
+          const draft=drafts.find(item=>item.name===form.dataset.form);
+          if (!draft) continue;
+          for (const [name,value] of draft.fields) {
+            const field=form.elements.namedItem(name);
+            if (field) field.value=value;
+          }
+        }
+        for (const record of view.querySelectorAll("[data-record-id]")) record.open=openedNotes.includes(record.dataset.recordId);
+        notify(beginner()?"入門表示に切り替えました。ニュースの要点と過去の事例から読めます。":"詳細表示に切り替えました。影響度や分析の根拠を確認できます。");
+        return;
+      }
+      case "menu":
+        ui.menu=!ui.menu;
+        renderChrome(currentRoute()[0]);
+        document.querySelector('[data-action="menu"]').focus({preventScroll:true});
+        return;
+      case "watch-news":
+      case "watch-stock":
+        changeSaved(name,arg);
+        break;
+      case "category":
+        ui.chip=arg;
+        break;
+      case "clear-filters":
+        ui.filters={};
+        break;
+      case "prefill": {
+        const n=article(arg);
+        if(n){preset(n);go("local");}
+        return;
+      }
+      case "sample-input":
+        preset(news[0]);
+        break;
+      case "timeline-from":
+        ui.timelineCat=arg;
+        go("timeline");
+        return;
+      case "save-prediction": {
+        if(!ui.proposed||ui.proposed.savedId) return;
+        const id=typeof crypto.randomUUID==="function"?crypto.randomUUID():`${Date.now()}-${data.predictions.length+1}`;
+        const snapshot=JSON.parse(JSON.stringify({...ui.proposed,id}));
+        data.predictions.unshift(snapshot);
+        ui.proposed.savedId=id;
+        ui.compareFilter="all";
+        save();
+        notify("予測値、予測区間とモデル版を保存しました。");
+        break;
+      }
+      case "view-observed-example":
+        ui.compareFilter="all";
+        go("compare/p-done");
+        return;
+      case "fetch-outcome": {
+        const p=predictions().find(p=>p.id===arg);
+        const archive=p&&archiveFor(p);
+        if(!archive||outcome(arg)) return;
+        data.outcomes[arg]=archive.reference;
+        ui.compareFilter="all";
+        save();
+        notify("保存時点より後の6期間のデモ終値を読み込みました。");
+        break;
+      }
+      case "enroll": {
+        const actual=outcome(arg);
+        if(!actual||actual.quality<data.settings.quality||data.trainingIds.includes(arg)) return;
+        data.trainingIds.push(arg);
+        save();
+        const auto=data.settings.mode==="auto"&&createCandidate();
+        notify(auto?"学習用に登録し、比較用の新モデル候補を作りました。":"実績を学習用データに登録しました。");
+        break;
+      }
+      case "train":
+        if(createCandidate()) notify("再学習のデモが完了しました。新旧モデルを比較できます。");
+        break;
+      case "adopt": {
+        const c=verifiedRuns().find(candidate=>candidate.version===arg);
+        if(!canAdopt(c)) return;
+        c.adopted=true;
+        data.activeModel=c.version;
+        save();
+        notify(`${c.version}を採用しました。`);
+        break;
+      }
+      default:
+        return;
+    }
+    render(restore);
+  });
+  document.addEventListener("change",event=>{
+    const element=event.target;
+    const key=element.dataset.live;
+    if(!key) return;
+    ui[key]=element.value;
+    render({selector:"[data-live]",attribute:"data-live",value:key});
+  });
+  document.addEventListener("input",event=>{
+    const field=event.target;
+    if(field.form?.dataset.form==="local-analysis"&&field.name) ui.draft[field.name]=field.value;
+  });
+  document.addEventListener("submit",event=>{
+    const form=event.target;
+    const name=form.dataset.form;
+    if(!name) return;
+    event.preventDefault();
+    const values=Object.fromEntries(new FormData(form));
+    switch(name) {
+      case "global-search":
+        ui.filters={q:values.q.trim()};
+        go("global");
+        return;
+      case "news-search":
+        if(values.from&&values.to&&values.from>values.to) {
+          notify("発生日の終了は開始以降を選んでください。");
+          return;
+        }
+        ui.filters={...values,q:values.q.trim()};
+        break;
+      case "local-analysis": {
+        ui.draft={...ui.draft,...values};
+        const proposal=buildProposal(values);
+        ui.proposed=proposal.value||null;
+        ui.localError=proposal.error||"";
+        if(ui.proposed) notify("期間別のデモ予測を表示しました。");
+        break;
+      }
+      case "settings": {
+        data.settings={minimum:Number(values.minimum),categoryMinimum:Number(values.categoryMinimum),
+          quality:Number(values.quality),interval:Number(values.interval),improvement:Number(values.improvement),mode:values.mode};
+        save();
+        const auto=data.settings.mode==="auto"&&createCandidate();
+        notify(auto?"設定を保存し、新モデル候補を作りました。":"設定を保存しました。");
+        break;
+      }
+      case "rollback": {
+        const allowed=values.version===baseVersion||verifiedRuns().some(c=>c.version===values.version&&c.adopted);
+        if(!allowed||values.version===data.activeModel) return;
+        data.activeModel=values.version;
+        save();
+        notify(`稼働モデルを${values.version}に戻しました。`);
+        break;
+      }
+      default:
+        return;
+    }
+    render();
+  });
+  window.addEventListener("hashchange",()=>{
+    ui.menu=false;
+    render();
+    window.scrollTo(0,0);
+    view.focus({preventScroll:true});
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&ui.menu) {
+      ui.menu=false;
+      renderChrome(currentRoute()[0]);
+      document.querySelector('[data-action="menu"]').focus({preventScroll:true});
+    }
+  });
+  document.querySelector("#skip-link").addEventListener("click",event=>{
+    event.preventDefault();
+    view.focus();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

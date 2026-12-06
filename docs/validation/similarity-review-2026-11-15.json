@@ -1,0 +1,167 @@
+{
+  "kind": "synthetic_similarity_profile",
+  "created_at": "2026-11-15T06:52:32.982927+00:00",
+  "environment": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "cpus": 5
+  },
+  "method": "Identical seeded corpus with one saved annotation per article; cold call, warm calls advancing asof by one second, separate warm cProfile/SQL trace. Dependencies shared; no market data or semantic model.",
+  "current": [
+    {
+      "articles": 2000,
+      "seed": 20261115,
+      "body_max_chars": 820,
+      "annotations_per_article": 1,
+      "prices": 0,
+      "cold_seconds": 1.0918626090001453,
+      "warm_median_seconds": 0.0007894069999565545,
+      "warm_samples_seconds": [
+        0.0015045340001051954,
+        0.0007894069999565545,
+        0.0008735420001357852,
+        0.0007500690001052135,
+        0.0007055529999888677
+      ],
+      "warm_sql_statement_count": 6,
+      "warm_profile": "         65 function calls in 0.000 seconds\n\n   Ordered by: cumulative time\n   List reduced from 30 to 18 due to restriction <18>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        1    0.000    0.000    0.000    0.000 ml.py:120(similar)\n        2    0.000    0.000    0.000    0.000 cache.py:23(cached_value)\n        6    0.000    0.000    0.000    0.000 {method 'execute' of 'sqlite3.Connection' objects}\n        2    0.000    0.000    0.000    0.000 __init__.py:299(loads)\n        2    0.000    0.000    0.000    0.000 decoder.py:333(decode)\n        2    0.000    0.000    0.000    0.000 decoder.py:344(raw_decode)\n        1    0.000    0.000    0.000    0.000 cache.py:11(fingerprint)\n        2    0.000    0.000    0.000    0.000 market.py:14(ts)\n        4    0.000    0.000    0.000    0.000 cache.py:18(revision_token)\n        1    0.000    0.000    0.000    0.000 __init__.py:183(dumps)\n        6    0.000    0.000    0.000    0.000 {method 'fetchone' of 'sqlite3.Cursor' objects}\n        1    0.000    0.000    0.000    0.000 encoder.py:183(encode)\n        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}\n        1    0.000    0.000    0.000    0.000 encoder.py:205(iterencode)\n        1    0.000    0.000    0.000    0.000 <frozen _collections_abc>:804(get)\n        1    0.000    0.000    0.000    0.000 <frozen os>:709(__getitem__)\n        2    0.000    0.000    0.000    0.000 missing.py:101(isna)\n        1    0.000    0.000    0.000    0.000 {method 'isoformat' of 'datetime.datetime' objects}\n\n\n",
+      "top_ids": [
+        "99",
+        "921",
+        "1311",
+        "172",
+        "1005",
+        "1412",
+        "543",
+        "1747"
+      ],
+      "top_scores": [
+        0.9795,
+        0.9765,
+        0.9763,
+        0.9762,
+        0.9755,
+        0.9751,
+        0.9744,
+        0.9739
+      ]
+    },
+    {
+      "articles": 8000,
+      "seed": 20261115,
+      "body_max_chars": 820,
+      "annotations_per_article": 1,
+      "prices": 0,
+      "cold_seconds": 4.291934053999967,
+      "warm_median_seconds": 0.0008126119998905779,
+      "warm_samples_seconds": [
+        0.0013140119999661692,
+        0.000981821000095806,
+        0.0007798429999184009,
+        0.0008126119998905779,
+        0.000650130999929388
+      ],
+      "warm_sql_statement_count": 6,
+      "warm_profile": "         65 function calls in 0.000 seconds\n\n   Ordered by: cumulative time\n   List reduced from 30 to 18 due to restriction <18>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        1    0.000    0.000    0.000    0.000 ml.py:120(similar)\n        2    0.000    0.000    0.000    0.000 cache.py:23(cached_value)\n        2    0.000    0.000    0.000    0.000 __init__.py:299(loads)\n        2    0.000    0.000    0.000    0.000 decoder.py:333(decode)\n        2    0.000    0.000    0.000    0.000 decoder.py:344(raw_decode)\n        6    0.000    0.000    0.000    0.000 {method 'execute' of 'sqlite3.Connection' objects}\n        1    0.000    0.000    0.000    0.000 cache.py:11(fingerprint)\n        4    0.000    0.000    0.000    0.000 cache.py:18(revision_token)\n        2    0.000    0.000    0.000    0.000 market.py:14(ts)\n        1    0.000    0.000    0.000    0.000 __init__.py:183(dumps)\n        1    0.000    0.000    0.000    0.000 encoder.py:183(encode)\n        6    0.000    0.000    0.000    0.000 {method 'fetchone' of 'sqlite3.Cursor' objects}\n        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}\n        1    0.000    0.000    0.000    0.000 encoder.py:205(iterencode)\n        1    0.000    0.000    0.000    0.000 <frozen _collections_abc>:804(get)\n        1    0.000    0.000    0.000    0.000 <frozen os>:709(__getitem__)\n        2    0.000    0.000    0.000    0.000 missing.py:101(isna)\n        1    0.000    0.000    0.000    0.000 {method 'isoformat' of 'datetime.datetime' objects}\n\n\n",
+      "top_ids": [
+        "4991",
+        "59",
+        "5899",
+        "7073",
+        "3755",
+        "588",
+        "3777",
+        "5679"
+      ],
+      "top_scores": [
+        0.9757,
+        0.9756,
+        0.9755,
+        0.9753,
+        0.9749,
+        0.9749,
+        0.9748,
+        0.9748
+      ]
+    }
+  ],
+  "reference_revision": "51458c9",
+  "reference": [
+    {
+      "articles": 2000,
+      "seed": 20261115,
+      "body_max_chars": 820,
+      "annotations_per_article": 1,
+      "prices": 0,
+      "cold_seconds": 1.008450160999928,
+      "warm_median_seconds": 0.07713808600010452,
+      "warm_samples_seconds": [
+        0.07562790500014671,
+        0.07317605599996568,
+        0.1214451129999361,
+        0.07713808600010452,
+        0.12198548000014853
+      ],
+      "warm_sql_statement_count": 2002,
+      "warm_profile": "         92028 function calls in 0.093 seconds\n\n   Ordered by: cumulative time\n   List reduced from 43 to 18 due to restriction <18>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        1    0.004    0.004    0.093    0.093 ml.py:118(similar)\n        1    0.006    0.006    0.026    0.026 repository.py:244(article_candidates)\n     2000    0.005    0.000    0.024    0.000 classification.py:174(resolve_annotation)\n     4000    0.002    0.000    0.023    0.000 __init__.py:299(loads)\n     5997    0.019    0.000    0.022    0.000 market.py:14(ts)\n     4000    0.004    0.000    0.020    0.000 decoder.py:333(decode)\n     1999    0.002    0.000    0.018    0.000 ml.py:47(feature_time)\n     2002    0.014    0.000    0.014    0.000 {method 'execute' of 'sqlite3.Connection' objects}\n     4000    0.012    0.000    0.012    0.000 decoder.py:344(raw_decode)\n        1    0.000    0.000    0.012    0.012 cache.py:11(fingerprint)\n        1    0.000    0.000    0.008    0.008 __init__.py:183(dumps)\n        1    0.000    0.000    0.008    0.008 encoder.py:183(encode)\n        1    0.008    0.008    0.008    0.008 encoder.py:205(iterencode)\n     5997    0.001    0.000    0.003    0.000 missing.py:101(isna)\n        2    0.003    0.001    0.003    0.001 {method 'encode' of 'str' objects}\n     4000    0.001    0.000    0.003    0.000 classification.py:170(_instant)\n     8000    0.002    0.000    0.002    0.000 {method 'match' of 're.Pattern' objects}\n     5997    0.002    0.000    0.002    0.000 missing.py:184(_isna)\n\n\n",
+      "top_ids": [
+        "99",
+        "921",
+        "1311",
+        "172",
+        "1005",
+        "1412",
+        "543",
+        "1747"
+      ],
+      "top_scores": [
+        0.9795,
+        0.9765,
+        0.9763,
+        0.9762,
+        0.9755,
+        0.9751,
+        0.9744,
+        0.9739
+      ]
+    },
+    {
+      "articles": 8000,
+      "seed": 20261115,
+      "body_max_chars": 820,
+      "annotations_per_article": 1,
+      "prices": 0,
+      "cold_seconds": 4.292702316000032,
+      "warm_median_seconds": 0.35597760399991785,
+      "warm_samples_seconds": [
+        0.3696821710000222,
+        0.3011034329999802,
+        0.35597760399991785,
+        0.3172584779999852,
+        0.3749278029999914
+      ],
+      "warm_sql_statement_count": 8002,
+      "warm_profile": "         368028 function calls in 0.385 seconds\n\n   Ordered by: cumulative time\n   List reduced from 43 to 18 due to restriction <18>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        1    0.020    0.020    0.385    0.385 ml.py:118(similar)\n        1    0.028    0.028    0.105    0.105 repository.py:244(article_candidates)\n     8000    0.020    0.000    0.104    0.000 classification.py:174(resolve_annotation)\n    16000    0.009    0.000    0.097    0.000 __init__.py:299(loads)\n    23997    0.075    0.000    0.088    0.000 market.py:14(ts)\n    16000    0.021    0.000    0.084    0.000 decoder.py:333(decode)\n     7999    0.007    0.000    0.071    0.000 ml.py:47(feature_time)\n     8002    0.055    0.000    0.055    0.000 {method 'execute' of 'sqlite3.Connection' objects}\n    16000    0.051    0.000    0.051    0.000 decoder.py:344(raw_decode)\n        1    0.000    0.000    0.050    0.050 cache.py:11(fingerprint)\n        1    0.000    0.000    0.031    0.031 __init__.py:183(dumps)\n        1    0.000    0.000    0.031    0.031 encoder.py:183(encode)\n        1    0.031    0.031    0.031    0.031 encoder.py:205(iterencode)\n    23997    0.005    0.000    0.012    0.000 missing.py:101(isna)\n        2    0.011    0.006    0.011    0.006 {method 'encode' of 'str' objects}\n    16000    0.006    0.000    0.010    0.000 classification.py:170(_instant)\n    32000    0.008    0.000    0.008    0.000 {method 'match' of 're.Pattern' objects}\n    23997    0.007    0.000    0.007    0.000 missing.py:184(_isna)\n\n\n",
+      "top_ids": [
+        "4991",
+        "59",
+        "5899",
+        "7073",
+        "3755",
+        "588",
+        "3777",
+        "5679"
+      ],
+      "top_scores": [
+        0.9757,
+        0.9756,
+        0.9755,
+        0.9753,
+        0.9749,
+        0.9749,
+        0.9748,
+        0.9748
+      ]
+    }
+  ]
+}

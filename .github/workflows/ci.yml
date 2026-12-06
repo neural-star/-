@@ -1,0 +1,262 @@
+name: Validate application
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 1 * * 1" # Monday 10:30 JST: refresh vulnerability checks.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  UV_SYSTEM_CERTS: 'true'
+
+jobs:
+  workflow-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install checksum-verified actionlint
+        run: |
+          tool_dir="$RUNNER_TEMP/actionlint-tools"
+          mkdir -p "$tool_dir"
+          cd "$tool_dir"
+          release="https://github.com/rhysd/actionlint/releases/download/v1.7.7"
+          curl --fail --silent --show-error --location --retry 3 "$release/actionlint_1.7.7_linux_amd64.tar.gz" --output actionlint_1.7.7_linux_amd64.tar.gz
+          curl --fail --silent --show-error --location --retry 3 "$release/actionlint_1.7.7_checksums.txt" --output checksums.txt
+          awk '$2 == "actionlint_1.7.7_linux_amd64.tar.gz"' checksums.txt | sha256sum --check
+          tar -xzf actionlint_1.7.7_linux_amd64.tar.gz actionlint
+      - name: Validate workflow syntax and expressions
+        run: '"$RUNNER_TEMP/actionlint-tools/actionlint" -color'
+
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.5'
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv pip check
+      - name: Python regression tests
+        run: uv run --locked --no-sync pytest -q --junitxml=artifacts/pytest.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: python-results
+          path: artifacts/pytest.xml
+          retention-days: 14
+          if-no-files-found: ignore
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Type check and production build
+        run: npm run build
+        working-directory: frontend
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          retention-days: 3
+          if-no-files-found: error
+
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.5'
+          enable-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --locked
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Python lint and formatting
+        run: |
+          uv run --locked --no-sync ruff check backend scripts
+          uv run --locked --no-sync ruff check --select B,UP,SIM backend/app/api_dependencies.py backend/app/news_api.py backend/app/stock_api.py backend/tests/test_api_boundaries.py
+          uv run --locked --no-sync ruff format --check backend scripts
+      - name: Python type checking
+        run: uv run --locked --no-sync pyright
+      - name: TypeScript lint, formatting and type checking
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run format:check
+          npm run typecheck
+      - name: Frontend unit tests
+        working-directory: frontend
+        run: npm run test:unit
+      - name: Check generated API types match OpenAPI
+        run: |
+          uv run --locked --no-sync python scripts/export_openapi.py --output "$RUNNER_TEMP/openapi.json"
+          frontend/node_modules/.bin/openapi-typescript "$RUNNER_TEMP/openapi.json" --output frontend/src/generated-api.ts
+          frontend/node_modules/.bin/prettier --write frontend/src/generated-api.ts
+          git diff --exit-code -- frontend/src/generated-api.ts
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [python-production, python-development, python-semantic, npm-production, npm-all]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        if: startsWith(matrix.scope, 'python-')
+        with:
+          version: '0.13.5'
+          enable-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: startsWith(matrix.scope, 'npm-')
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Python audit tooling
+        if: startsWith(matrix.scope, 'python-')
+        run: uv sync --locked
+      - name: Export and audit locked Python dependencies
+        if: startsWith(matrix.scope, 'python-')
+        env:
+          AUDIT_SCOPE: ${{ matrix.scope }}
+        run: |
+          mkdir -p artifacts
+          case "$AUDIT_SCOPE" in
+            python-production) export_args=(--no-dev) ;;
+            python-development) export_args=() ;;
+            python-semantic) export_args=(--no-dev --extra semantic) ;;
+            *) exit 2 ;;
+          esac
+          uv export --locked --no-emit-project "${export_args[@]}" --output-file "artifacts/$AUDIT_SCOPE.txt" > /dev/null
+          uv run --locked --no-sync pip-audit --requirement "artifacts/$AUDIT_SCOPE.txt" --require-hashes --disable-pip --format json --output "artifacts/$AUDIT_SCOPE.json"
+      - name: Audit npm runtime dependencies
+        if: matrix.scope == 'npm-production'
+        working-directory: frontend
+        run: |
+          mkdir -p ../artifacts
+          npm audit --omit=dev --audit-level=low --json > ../artifacts/npm-production.json
+      - name: Audit npm development and runtime dependencies
+        if: matrix.scope == 'npm-all'
+        working-directory: frontend
+        run: |
+          mkdir -p ../artifacts
+          npm audit --audit-level=low --json > ../artifacts/npm-all.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: audit-${{ matrix.scope }}
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: warn
+
+  browser:
+    needs: [backend, frontend]
+    # Playwright 1.56.1 supports Ubuntu 24.04, not the 26.04 ubuntu-latest image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.5'
+          enable-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --locked
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-dist
+          path: frontend/dist
+      - name: Install version-matched Chromium and OS libraries
+        run: npx --no-install playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Browser scenarios at desktop and mobile widths
+        run: |
+          CHROMIUM_PATH="$(node -e 'console.log(require("./frontend/node_modules/playwright").chromium.executablePath())')"
+          export CHROMIUM_PATH
+          node scripts/browser-test.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser-results
+          path: artifacts/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  windows-runtime:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.13.5'
+          enable-cache: true
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - run: uv sync --locked
+      - run: uv pip check
+      - run: npm.cmd --prefix frontend ci --no-audit --no-fund
+      - run: npm.cmd --prefix frontend run build
+      - name: Native Windows startup, log rotation and process exclusion
+        run: uv run --locked --no-sync pytest -q backend/tests/test_runtime_platform.py backend/tests/test_logging.py backend/tests/test_operations.py backend/tests/test_yfinance_prices.py backend/tests/test_api_boundaries.py
+
+  # Preserve a single required-check name when the checks above run separately.
+  test:
+    if: always()
+    needs: [workflow-lint, backend, frontend, quality, dependency-audit, browser, windows-runtime]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all validation jobs to pass
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ['JOB_RESULTS'])
+          failed = [name for name, job in jobs.items() if job['result'] != 'success']
+          if failed:
+              raise SystemExit('Validation did not pass: ' + ', '.join(failed))
+          print('All validation jobs passed.')
+          PY

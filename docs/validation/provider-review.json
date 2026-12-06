@@ -1,0 +1,46 @@
+{
+  "checked_at": "2026-11-10T22:07:42.041285+00:00",
+  "paid_requests_enabled": false,
+  "checks": [
+    {
+      "provider": "bbc",
+      "status": "passed",
+      "count": 48,
+      "latest_published_at": "2026-11-10T21:59:54+00:00",
+      "age_hours": 0.1,
+      "freshness": "current",
+      "endpoint": "https://feeds.bbci.co.uk/news/business/rss.xml"
+    },
+    {
+      "provider": "nhk",
+      "status": "passed",
+      "count": 100,
+      "latest_published_at": "2026-11-10T19:56:00+00:00",
+      "age_hours": 2.2,
+      "freshness": "current",
+      "endpoint": "https://news.web.nhk/n-data/conf/na/rss/cat5.xml"
+    },
+    {
+      "provider": "groq",
+      "status": "missing",
+      "requirement": "GROQ_API_KEY"
+    },
+    {
+      "provider": "alpha_vantage",
+      "status": "missing",
+      "requirement": "ALPHAVANTAGE_API_KEY"
+    },
+    {
+      "provider": "local_embedding",
+      "status": "missing",
+      "message": "この検査ではモデルのダウンロード・推論を実行しません。"
+    }
+  ],
+  "policy_links": {
+    "bbc": "https://www.bbc.co.uk/usingthebbc/terms/",
+    "nhk": "https://www.nhk.or.jp/toppage/rss/index.html",
+    "alpha_vantage": "https://www.alphavantage.co/support/#api-key",
+    "groq": "https://console.groq.com/docs/overview"
+  },
+  "policy_note": "疎通成功は利用許諾・現在の料金プランの確認を代替しません。各公式条件と契約を確認してください。"
+}
